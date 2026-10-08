@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { MapPin, Star, MessageCircle, BadgeCheck } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Business } from "@/lib/business";
 import { formatRating, mainPhoto, whatsappLink } from "@/lib/business";
 import { getCategory, getCity } from "@/lib/constants";
@@ -9,7 +9,7 @@ import { Button } from "./ui/button";
 import { useT } from "@/lib/i18n";
 import { logEvent } from "@/lib/queries";
 
-export function Badge({ tone, children }: { tone: "sun" | "primary" | "card"; children: React.ReactNode }) {
+export function Badge({ tone, children }: { tone: "sun" | "primary" | "card"; children: ReactNode }) {
   const cls = tone === "sun" ? "bg-sun text-sun-foreground" : tone === "primary" ? "bg-primary text-primary-foreground" : "bg-card/95 text-foreground";
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{children}</span>;
 }
@@ -54,7 +54,7 @@ export function BusinessCard({ b }: { b: Business }) {
         <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{b.description}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1"><MapPin className="size-4" aria-hidden />{city?.name}</span>
-          {b.price_range && <span className="font-medium text-foreground">{b.price_range.replace(/\$/g, "R$").replace(/R\$R\$/g, "R$$")}</span>}
+          {b.price_range && <span className="font-medium text-foreground">{"R" + b.price_range}</span>}
         </div>
         <div><RatingLabel b={b} /></div>
         <div className="mt-auto flex gap-2 pt-2">
