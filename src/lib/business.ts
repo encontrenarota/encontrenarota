@@ -91,8 +91,8 @@ export function formatRating(r: number) {
 }
 
 export function mainPhoto(b: Pick<Business, "photos">) {
-  const sorted = [...(b.photos ?? [])].sort((a, z) => Number(z.is_main) - Number(a.is_main) || a.position - b.photos.indexOf(z));
-  return sorted[0]?.url;
+  const ps = [...(b.photos ?? [])].sort((x, y) => x.position - y.position);
+  return (ps.find((p) => p.is_main) ?? ps[0])?.url;
 }
 
 export function searchMatches(b: Business, q: string, labels: { cat?: string; sub?: string }) {
