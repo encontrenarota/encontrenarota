@@ -4,9 +4,17 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import type { Business } from "./business";
 
-function publicClient() {
-  return createClient<Database>(process.env["SUPABASE_URL"]!, process.env["SUPABASE_PUBLISHABLE_KEY"]!, {
+export function publicClient() {
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  const shim: typeof fetch = (input, init) => {
+    const headers = new Headers(init?.headers);
+    if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+    headers.set("apikey", key);
+    return fetch(input, { ...init, headers });
+  };
+  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: { fetch: shim },
   });
 }
 
