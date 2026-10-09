@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { SlidersHorizontal, SearchX } from "lucide-react";
 import { businessesQuery } from "@/lib/queries";
 import { isOpenNow, searchMatches, normalize } from "@/lib/business";
@@ -169,7 +169,7 @@ export function ListingView({ search, onChange, title, intro, locked }: Props) {
   );
 }
 
-function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
+function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-semibold">{label}</label>
