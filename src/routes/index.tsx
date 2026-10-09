@@ -1,24 +1,192 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Search, Store, Star, MapPin, MessageCircle, ClipboardList, BadgeCheck, Sparkles } from "lucide-react";
+import hero from "@/assets/hero-rota.jpg";
+import { businessesQuery } from "@/lib/queries";
+import { CATEGORIES, CITIES } from "@/lib/constants";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { BusinessCard } from "@/components/BusinessCard";
+import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useT } from "@/lib/i18n";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Encontre na Rota — Pousadas, passeios e serviços na Rota dos Milagres" },
+      { name: "description", content: "Guia local de São Miguel dos Milagres, Passo de Camaragibe e Porto de Pedras: pousadas, restaurantes, passeios, comércio e serviços." },
+      { property: "og:title", content: "Encontre na Rota — Guia da Rota Ecológica dos Milagres" },
+      { property: "og:description", content: "Descubra os melhores lugares na sua rota e fale direto pelo WhatsApp." },
+    ],
+  }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(businessesQuery),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+export function SearchBar({ initialQ = "", initialCity = "" }: { initialQ?: string; initialCity?: string }) {
+  const { t } = useT();
+  const navigate = useNavigate();
+  const [q, setQ] = useState(initialQ);
+  const [city, setCity] = useState(initialCity);
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        navigate({ to: "/estabelecimentos", search: { q: q || undefined, cidade: city || undefined } });
+      }}
+      className="grid gap-2 rounded-2xl bg-card p-2 shadow-lg sm:grid-cols-[1fr_auto_auto]"
     >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+      <label className="sr-only" htmlFor="q">{t("searchPh")}</label>
+      <div className="flex items-center gap-2 px-3">
+        <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPh")} className="h-11 w-full bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+      </div>
+      <label className="sr-only" htmlFor="regiao">Região</label>
+      <select id="regiao" value={city} onChange={(e) => setCity(e.target.value)} className="h-11 rounded-xl border border-input bg-muted px-3 text-foreground">
+        <option value="">{t("allRegions")}</option>
+        {CITIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+      </select>
+      <Button type="submit" variant="accent">{t("search")}</Button>
+    </form>
+  );
+}
+
+function Home() {
+  const { t, lang } = useT();
+  const { data } = useSuspenseQuery(businessesQuery);
+  const [aud, setAud] = useState<"all" | "turistas" | "moradores">("all");
+  const cats = CATEGORIES.filter((c) => aud === "all" || c.audience === aud);
+  const featured = data.filter((b) => b.plan !== "gratuito").sort((a, b) => (a.plan === "premium" ? -1 : 0) - (b.plan === "premium" ? -1 : 0));
+  const reviews = data.reduce((s, b) => s + b.reviewCount, 0);
+
+  return (
+    <>
+      <section className="relative isolate overflow-hidden">
+        <img src={hero} alt="Piscinas naturais e coqueiros em São Miguel dos Milagres" width={1600} height={912} className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="bg-hero-overlay absolute inset-0 -z-10" />
+        <div className="mx-auto max-w-4xl px-4 py-16 text-center text-primary-foreground sm:py-24">
+          <h1 className="text-3xl font-bold leading-tight sm:text-5xl">Descubra os melhores lugares na sua rota</h1>
+          <p className="mx-auto mt-3 max-w-xl text-base opacity-90 sm:text-lg">Pousadas, passeios, restaurantes e serviços da Rota Ecológica dos Milagres — fale direto com quem faz a região.</p>
+          <div className="mt-8 text-left"><SearchBar /></div>
+        </div>
+      </section>
+
+      <section className="bg-primary text-primary-foreground">
+        <dl className="mx-auto grid max-w-4xl grid-cols-3 gap-2 px-4 py-5 text-center">
+          {[
+            { n: data.length, l: "negócios cadastrados", I: Store },
+            { n: reviews, l: "avaliações", I: Star },
+            { n: CITIES.length, l: "regiões atendidas", I: MapPin },
+          ].map(({ n, l, I }) => (
+            <div key={l}>
+              <dt className="sr-only">{l}</dt>
+              <dd className="flex flex-col items-center gap-1">
+                <span className="flex items-center gap-1.5 font-display text-2xl font-bold sm:text-3xl"><I className="size-5 text-sun" aria-hidden />{n}</span>
+                <span className="text-xs opacity-85 sm:text-sm">{l}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-12">
+        <div className="flex flex-col items-center gap-4">
+          <h2 className="text-2xl font-bold sm:text-3xl">Explore por categoria</h2>
+          <div className="inline-flex rounded-xl bg-card p-1 shadow-sm" role="tablist" aria-label="Público">
+            {([["all", t("all")], ["turistas", t("tourists")], ["moradores", t("locals")]] as const).map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={aud === k} onClick={() => setAud(k)}
+                className={`h-11 rounded-lg px-3 text-sm font-semibold sm:px-4 ${aud === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <ul className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          {cats.map((c) => (
+            <li key={c.slug}>
+              <Link to="/categoria/$categoria" params={{ categoria: c.slug }} className="flex h-full flex-col items-center gap-2 rounded-2xl bg-card p-3 text-center text-xs font-medium shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:text-sm">
+                <CategoryIcon slug={c.slug} />
+                {lang === "en" ? c.en : c.pt}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {featured.length > 0 && (
+        <section className="bg-card py-12">
+          <div className="mx-auto max-w-7xl px-4">
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="text-2xl font-bold sm:text-3xl">Em Destaque</h2>
+              <Link to="/estabelecimentos" className="text-sm font-semibold text-primary hover:underline">Ver todos</Link>
+            </div>
+            <div className="scrollbar-none -mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4">
+              {featured.map((b) => (
+                <div key={b.id} className="w-[80%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
+                  <BusinessCard b={b} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="mx-auto max-w-7xl px-4 py-12">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">Como funciona</h2>
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          {[
+            { title: "Para quem busca", steps: [
+              { I: Search, t: "Busque", d: "Encontre o que precisa por categoria, cidade ou nome." },
+              { I: Star, t: "Compare", d: "Veja fotos, horários, preços e avaliações reais." },
+              { I: MessageCircle, t: "Chame no WhatsApp", d: "Fale direto com o negócio, sem intermediários." },
+            ] },
+            { title: "Para o comerciante", steps: [
+              { I: ClipboardList, t: "Cadastre", d: "Preencha nome, categoria, cidade, WhatsApp e uma foto." },
+              { I: BadgeCheck, t: "Aprovação", d: "Revisamos seu cadastro e publicamos rapidinho." },
+              { I: Sparkles, t: "Receba clientes", d: "Acompanhe visualizações e cliques no seu painel." },
+            ] },
+          ].map((g) => (
+            <div key={g.title} className="rounded-2xl bg-card p-6 shadow-sm">
+              <h3 className="text-lg font-semibold text-primary">{g.title}</h3>
+              <ol className="mt-4 space-y-4">
+                {g.steps.map((s, i) => (
+                  <li key={s.t} className="flex gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-secondary text-primary"><s.I className="size-5" aria-hidden /></span>
+                    <div><p className="font-semibold">{i + 1}. {s.t}</p><p className="text-sm text-muted-foreground">{s.d}</p></div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="px-4">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 rounded-3xl bg-primary px-6 py-10 text-center text-primary-foreground sm:flex-row sm:text-left">
+          <div className="flex-1">
+            <h2 className="text-2xl font-bold">Tem um negócio?</h2>
+            <p className="mt-1 opacity-90">Apareça para turistas e moradores da Rota dos Milagres. É grátis.</p>
+          </div>
+          <Button asChild variant="accent" size="lg"><Link to="/cadastrar">{t("registerBtn")}</Link></Button>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-3xl px-4 py-12">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">Perguntas frequentes</h2>
+        <Accordion type="single" collapsible className="mt-6 rounded-2xl bg-card px-4 shadow-sm">
+          {[
+            ["É gratuito?", "Sim. O plano Gratuito coloca seu negócio na lista e na busca, com até 3 fotos e botão de WhatsApp. Planos pagos com mais visibilidade chegam em breve."],
+            ["Como cadastrar?", "Clique em \"Cadastrar meu negócio\", crie sua conta e preencha nome, categoria, cidade, WhatsApp e uma foto. O restante você completa depois no painel."],
+            ["Como aparecer em destaque?", "Os planos Destaque e Premium colocam seu negócio na vitrine da página inicial. Registre seu interesse na página de Planos."],
+            ["Como editar meu negócio?", "Entre na sua conta e acesse \"Meu painel\". Lá você edita informações, fotos, horários e responde avaliações."],
+          ].map(([q, a]) => (
+            <AccordionItem key={q} value={q}>
+              <AccordionTrigger className="text-left text-base font-semibold">{q}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground">{a}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
+    </>
   );
 }
