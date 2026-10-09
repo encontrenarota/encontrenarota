@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EstabelecimentosRouteImport } from './routes/estabelecimentos'
 import { Route as CidadeCategoriaRouteImport } from './routes/$cidade.$categoria'
 import { Route as CategoriaCategoriaRouteImport } from './routes/categoria.$categoria'
+import { Route as NegocioSlugRouteImport } from './routes/negocio.$slug'
 import { Route as CategoriaCategoriaSubRouteImport } from './routes/categoria.$categoria.$sub'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const CategoriaCategoriaRoute = CategoriaCategoriaRouteImport.update({
   path: '/categoria/$categoria',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NegocioSlugRoute = NegocioSlugRouteImport.update({
+  id: '/negocio/$slug',
+  path: '/negocio/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CategoriaCategoriaSubRoute = CategoriaCategoriaSubRouteImport.update({
   id: '/$sub',
   path: '/$sub',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/estabelecimentos': typeof EstabelecimentosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
+  '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/estabelecimentos': typeof EstabelecimentosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
+  '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
 }
 export interface FileRoutesById {
@@ -61,6 +69,7 @@ export interface FileRoutesById {
   '/estabelecimentos': typeof EstabelecimentosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
+  '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
 }
 export interface FileRouteTypes {
@@ -70,6 +79,7 @@ export interface FileRouteTypes {
     | '/estabelecimentos'
     | '/$cidade/$categoria'
     | '/categoria/$categoria'
+    | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -77,6 +87,7 @@ export interface FileRouteTypes {
     | '/estabelecimentos'
     | '/$cidade/$categoria'
     | '/categoria/$categoria'
+    | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
   id:
     | '__root__'
@@ -84,6 +95,7 @@ export interface FileRouteTypes {
     | '/estabelecimentos'
     | '/$cidade/$categoria'
     | '/categoria/$categoria'
+    | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
   fileRoutesById: FileRoutesById
 }
@@ -92,6 +104,7 @@ export interface RootRouteChildren {
   EstabelecimentosRoute: typeof EstabelecimentosRoute
   CidadeCategoriaRoute: typeof CidadeCategoriaRoute
   CategoriaCategoriaRoute: typeof CategoriaCategoriaRouteWithChildren
+  NegocioSlugRoute: typeof NegocioSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -124,6 +137,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriaCategoriaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/negocio/$slug': {
+      id: '/negocio/$slug'
+      path: '/negocio/$slug'
+      fullPath: '/negocio/$slug'
+      preLoaderRoute: typeof NegocioSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/categoria/$categoria/$sub': {
       id: '/categoria/$categoria/$sub'
       path: '/$sub'
@@ -150,6 +170,7 @@ const rootRouteChildren: RootRouteChildren = {
   EstabelecimentosRoute: EstabelecimentosRoute,
   CidadeCategoriaRoute: CidadeCategoriaRoute,
   CategoriaCategoriaRoute: CategoriaCategoriaRouteWithChildren,
+  NegocioSlugRoute: NegocioSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
