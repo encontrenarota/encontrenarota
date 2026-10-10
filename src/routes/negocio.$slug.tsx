@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { BadgeCheck, MapPin, Phone, Globe, Instagram, Share2, MessageCircle, Star, Clock, Wallet, ExternalLink } from "lucide-react";
 import { businessQuery, logEvent } from "@/lib/queries";
@@ -224,7 +224,7 @@ function Reviews({ businessId, slug, reviews, googleUrl, rating, count }: { busi
   const [saving, setSaving] = useState(false);
   const mine = user ? reviews.find((r) => r.user_id === user.id) : undefined;
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setSaving(true);
