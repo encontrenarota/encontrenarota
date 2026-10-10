@@ -10,8 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EstabelecimentosRouteImport } from './routes/estabelecimentos'
+import { Route as MapaRouteImport } from './routes/mapa'
+import { Route as PlanosRouteImport } from './routes/planos'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermosRouteImport } from './routes/termos'
 import { Route as CidadeCategoriaRouteImport } from './routes/$cidade.$categoria'
+import { Route as AuthenticatedCadastrarRouteImport } from './routes/_authenticated/cadastrar'
 import { Route as CategoriaCategoriaRouteImport } from './routes/categoria.$categoria'
 import { Route as NegocioSlugRouteImport } from './routes/negocio.$slug'
 import { Route as CategoriaCategoriaSubRouteImport } from './routes/categoria.$categoria.$sub'
@@ -21,15 +29,54 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EstabelecimentosRoute = EstabelecimentosRouteImport.update({
   id: '/estabelecimentos',
   path: '/estabelecimentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapaRoute = MapaRouteImport.update({
+  id: '/mapa',
+  path: '/mapa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanosRoute = PlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CidadeCategoriaRoute = CidadeCategoriaRouteImport.update({
   id: '/$cidade/$categoria',
   path: '/$cidade/$categoria',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCadastrarRoute = AuthenticatedCadastrarRouteImport.update({
+  id: '/cadastrar',
+  path: '/cadastrar',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const CategoriaCategoriaRoute = CategoriaCategoriaRouteImport.update({
   id: '/categoria/$categoria',
@@ -49,16 +96,30 @@ const CategoriaCategoriaSubRoute = CategoriaCategoriaSubRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/estabelecimentos': typeof EstabelecimentosRoute
+  '/mapa': typeof MapaRoute
+  '/planos': typeof PlanosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
+  '/cadastrar': typeof AuthenticatedCadastrarRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/estabelecimentos': typeof EstabelecimentosRoute
+  '/mapa': typeof MapaRoute
+  '/planos': typeof PlanosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
+  '/cadastrar': typeof AuthenticatedCadastrarRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
@@ -66,8 +127,16 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/estabelecimentos': typeof EstabelecimentosRoute
+  '/mapa': typeof MapaRoute
+  '/planos': typeof PlanosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
+  '/_authenticated/cadastrar': typeof AuthenticatedCadastrarRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
@@ -76,24 +145,46 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/estabelecimentos'
+    | '/mapa'
+    | '/planos'
+    | '/privacidade'
+    | '/sitemap.xml'
+    | '/termos'
     | '/$cidade/$categoria'
+    | '/cadastrar'
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/estabelecimentos'
+    | '/mapa'
+    | '/planos'
+    | '/privacidade'
+    | '/sitemap.xml'
+    | '/termos'
     | '/$cidade/$categoria'
+    | '/cadastrar'
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
+    | '/auth'
     | '/estabelecimentos'
+    | '/mapa'
+    | '/planos'
+    | '/privacidade'
+    | '/sitemap.xml'
+    | '/termos'
     | '/$cidade/$categoria'
+    | '/_authenticated/cadastrar'
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
@@ -101,7 +192,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   EstabelecimentosRoute: typeof EstabelecimentosRoute
+  MapaRoute: typeof MapaRoute
+  PlanosRoute: typeof PlanosRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermosRoute: typeof TermosRoute
   CidadeCategoriaRoute: typeof CidadeCategoriaRoute
   CategoriaCategoriaRoute: typeof CategoriaCategoriaRouteWithChildren
   NegocioSlugRoute: typeof NegocioSlugRoute
@@ -116,11 +214,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/estabelecimentos': {
       id: '/estabelecimentos'
       path: '/estabelecimentos'
       fullPath: '/estabelecimentos'
       preLoaderRoute: typeof EstabelecimentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mapa': {
+      id: '/mapa'
+      path: '/mapa'
+      fullPath: '/mapa'
+      preLoaderRoute: typeof MapaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planos': {
+      id: '/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof PlanosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$cidade/$categoria': {
@@ -129,6 +276,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$cidade/$categoria'
       preLoaderRoute: typeof CidadeCategoriaRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/cadastrar': {
+      id: '/_authenticated/cadastrar'
+      path: '/cadastrar'
+      fullPath: '/cadastrar'
+      preLoaderRoute: typeof AuthenticatedCadastrarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/categoria/$categoria': {
       id: '/categoria/$categoria'
@@ -154,6 +308,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCadastrarRoute: typeof AuthenticatedCadastrarRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCadastrarRoute: AuthenticatedCadastrarRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 interface CategoriaCategoriaRouteChildren {
   CategoriaCategoriaSubRoute: typeof CategoriaCategoriaSubRoute
 }
@@ -167,7 +332,14 @@ const CategoriaCategoriaRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   EstabelecimentosRoute: EstabelecimentosRoute,
+  MapaRoute: MapaRoute,
+  PlanosRoute: PlanosRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermosRoute: TermosRoute,
   CidadeCategoriaRoute: CidadeCategoriaRoute,
   CategoriaCategoriaRoute: CategoriaCategoriaRouteWithChildren,
   NegocioSlugRoute: NegocioSlugRoute,
