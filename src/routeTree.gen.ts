@@ -19,7 +19,9 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as CidadeCategoriaRouteImport } from './routes/$cidade.$categoria'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCadastrarRouteImport } from './routes/_authenticated/cadastrar'
+import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as CategoriaCategoriaRouteImport } from './routes/categoria.$categoria'
 import { Route as NegocioSlugRouteImport } from './routes/negocio.$slug'
 import { Route as CategoriaCategoriaSubRouteImport } from './routes/categoria.$categoria.$sub'
@@ -73,9 +75,19 @@ const CidadeCategoriaRoute = CidadeCategoriaRouteImport.update({
   path: '/$cidade/$categoria',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCadastrarRoute = AuthenticatedCadastrarRouteImport.update({
   id: '/cadastrar',
   path: '/cadastrar',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const CategoriaCategoriaRoute = CategoriaCategoriaRouteImport.update({
@@ -104,7 +116,9 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/cadastrar': typeof AuthenticatedCadastrarRoute
+  '/painel': typeof AuthenticatedPainelRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
@@ -119,7 +133,9 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/cadastrar': typeof AuthenticatedCadastrarRoute
+  '/painel': typeof AuthenticatedPainelRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
@@ -136,7 +152,9 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/cadastrar': typeof AuthenticatedCadastrarRoute
+  '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
@@ -153,7 +171,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/$cidade/$categoria'
+    | '/admin'
     | '/cadastrar'
+    | '/painel'
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
@@ -168,7 +188,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/$cidade/$categoria'
+    | '/admin'
     | '/cadastrar'
+    | '/painel'
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
@@ -184,7 +206,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/termos'
     | '/$cidade/$categoria'
+    | '/_authenticated/admin'
     | '/_authenticated/cadastrar'
+    | '/_authenticated/painel'
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
@@ -277,11 +301,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CidadeCategoriaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/cadastrar': {
       id: '/_authenticated/cadastrar'
       path: '/cadastrar'
       fullPath: '/cadastrar'
       preLoaderRoute: typeof AuthenticatedCadastrarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/painel': {
+      id: '/_authenticated/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/categoria/$categoria': {
@@ -309,11 +347,15 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedCadastrarRoute: typeof AuthenticatedCadastrarRoute
+  AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedCadastrarRoute: AuthenticatedCadastrarRoute,
+  AuthenticatedPainelRoute: AuthenticatedPainelRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
