@@ -57,7 +57,7 @@ function Businesses() {
     },
   });
   const update = async (id: string, patch: Record<string, unknown>, msg: string) => {
-    const { error } = await supabase.from("businesses").update(patch).eq("id", id);
+    const { error } = await supabase.from("businesses").update(patch as never).eq("id", id);
     if (error) return toast.error("Falha na ação.");
     toast.success(msg);
     qc.invalidateQueries({ queryKey: ["me", "admin"] });

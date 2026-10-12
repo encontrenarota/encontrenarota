@@ -8,3 +8,10 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Fixed catalog data (cities, categories, plans) lives in src/lib/constants.ts; UI strings for PT/EN in src/lib/i18n.tsx — keeps copy separate from components.
+- Public reads go through createServerFn with a publishable client (src/lib/public.functions.ts) so pages SSR with SEO tags.
+- Business field protection (plan, verified, status reset on edits) is enforced by DB trigger, not UI — owners write directly via RLS.
+- Photos bucket is private (workspace blocks public buckets); uploads store a 10-year signed URL in business_photos.url.
+- The first account that signs up becomes admin (DB trigger on signup).
