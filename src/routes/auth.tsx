@@ -79,6 +79,14 @@ function Page() {
           <div><Label htmlFor="pw">Senha</Label><Input id="pw" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={6} className="h-11" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
           <Button type="submit" variant="accent" className="w-full" disabled={busy}>{busy ? "Aguarde..." : mode === "in" ? "Entrar" : "Criar conta"}</Button>
         </form>
+        {mode === "in" && (
+          <button type="button" className="mt-2 min-h-11 w-full text-sm text-muted-foreground hover:underline" onClick={async () => {
+            if (!email) { toast.error("Digite seu e-mail acima primeiro."); return; }
+            const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+            if (error) toast.error("Não foi possível enviar o e-mail.");
+            else toast.success("Enviamos um link de recuperação para seu e-mail.");
+          }}>Esqueci minha senha</button>
+        )}
         <button className="mt-4 min-h-11 w-full text-sm font-semibold text-primary hover:underline" onClick={() => setMode(mode === "in" ? "up" : "in")}>
           {mode === "in" ? "Não tem conta? Criar conta" : "Já tem conta? Entrar"}
         </button>
