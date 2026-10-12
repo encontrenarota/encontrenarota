@@ -25,9 +25,9 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/_authenticated/painel")({
-  validateSearch: (s: Record<string, unknown>) => ({
-    id: typeof s.id === "string" ? s.id : undefined,
-    aba: (TABS.some((t) => t.id === s.aba) ? s.aba : undefined) as Tab | undefined,
+  validateSearch: (s: Record<string, unknown>): { id?: string; aba?: Tab } => ({
+    ...(typeof s.id === "string" ? { id: s.id } : {}),
+    ...(TABS.some((t) => t.id === s.aba) ? { aba: s.aba as Tab } : {}),
   }),
   head: () => ({ meta: [{ title: "Meu painel - Encontre na Rota" }, { name: "robots", content: "noindex" }] }),
   component: Page,
