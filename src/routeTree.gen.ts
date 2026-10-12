@@ -16,6 +16,7 @@ import { Route as EstabelecimentosRouteImport } from './routes/estabelecimentos'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as CidadeCategoriaRouteImport } from './routes/$cidade.$categoria'
@@ -58,6 +59,11 @@ const PlanosRoute = PlanosRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/mapa': typeof MapaRoute
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/mapa': typeof MapaRoute
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/mapa': typeof MapaRoute
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/termos': typeof TermosRoute
   '/$cidade/$categoria': typeof CidadeCategoriaRoute
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/mapa'
     | '/planos'
     | '/privacidade'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/termos'
     | '/$cidade/$categoria'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/mapa'
     | '/planos'
     | '/privacidade'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/termos'
     | '/$cidade/$categoria'
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/mapa'
     | '/planos'
     | '/privacidade'
+    | '/reset-password'
     | '/sitemap.xml'
     | '/termos'
     | '/$cidade/$categoria'
@@ -222,6 +234,7 @@ export interface RootRouteChildren {
   MapaRoute: typeof MapaRoute
   PlanosRoute: typeof PlanosRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermosRoute: typeof TermosRoute
   CidadeCategoriaRoute: typeof CidadeCategoriaRoute
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -380,6 +400,7 @@ const rootRouteChildren: RootRouteChildren = {
   MapaRoute: MapaRoute,
   PlanosRoute: PlanosRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermosRoute: TermosRoute,
   CidadeCategoriaRoute: CidadeCategoriaRoute,
