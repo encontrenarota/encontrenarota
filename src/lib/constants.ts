@@ -1,6 +1,4 @@
 // Fixed data: cities, categories, plans. Edit here to change catalog.
-export type Audience = "turistas" | "moradores";
-
 export const CITIES = [
   { slug: "sao-miguel-dos-milagres", name: "São Miguel dos Milagres", lat: -9.2655, lng: -35.372 },
   { slug: "passo-de-camaragibe", name: "Passo de Camaragibe", lat: -9.24, lng: -35.49 },
@@ -13,24 +11,23 @@ export type Category = {
   en: string;
   icon: string; // lucide icon name key
   tone: 1 | 2 | 3 | 4 | 5 | 6;
-  audience: Audience;
   intro: string;
 };
 
 export const CATEGORIES: Category[] = [
-  { slug: "hoteis-e-pousadas", pt: "Hotéis e Pousadas", en: "Hotels & Inns", icon: "BedDouble", tone: 1, audience: "turistas", intro: "Pousadas pé na areia, hotéis charmosos e refúgios tranquilos para descansar na Rota Ecológica." },
-  { slug: "bares-e-restaurantes", pt: "Bares e Restaurantes", en: "Bars & Restaurants", icon: "UtensilsCrossed", tone: 2, audience: "turistas", intro: "Frutos do mar, comida regional e bares à beira-mar para todos os gostos." },
-  { slug: "pizzas-burgers-lanches", pt: "Pizzas, Burgers e Lanches", en: "Pizza, Burgers & Snacks", icon: "Pizza", tone: 3, audience: "turistas", intro: "Pizzarias, hamburguerias e lanchonetes da região, muitas com delivery." },
-  { slug: "bebidas", pt: "Bebidas", en: "Drinks", icon: "Wine", tone: 5, audience: "turistas", intro: "Distribuidoras, adegas e entrega de bebidas geladas." },
-  { slug: "receptivos", pt: "Receptivos", en: "Transfers & Agencies", icon: "Bus", tone: 4, audience: "turistas", intro: "Transfers, city tours e agências que recebem você na rota." },
-  { slug: "passeios", pt: "Passeios e Experiências", en: "Tours & Experiences", icon: "Sailboat", tone: 4, audience: "turistas", intro: "Buggy, barco, piscinas naturais, mergulho, jangada e turismo ecológico." },
-  { slug: "saloes-e-barbearias", pt: "Salão de Beleza e Barbearias", en: "Beauty & Barbers", icon: "Scissors", tone: 5, audience: "moradores", intro: "Salões de beleza, barbearias e cuidados pessoais." },
-  { slug: "deposito-de-construcao", pt: "Depósito de Construção", en: "Building Supplies", icon: "Warehouse", tone: 3, audience: "moradores", intro: "Materiais de construção, ferragens e tintas com entrega na região." },
-  { slug: "comercio", pt: "Comércio em Geral", en: "General Stores", icon: "Store", tone: 6, audience: "moradores", intro: "Mercadinhos, lojas e comércio local." },
-  { slug: "acougues", pt: "Açougues", en: "Butchers", icon: "Beef", tone: 2, audience: "moradores", intro: "Carnes frescas e açougues da região." },
-  { slug: "farmacias", pt: "Farmácias", en: "Pharmacies", icon: "Pill", tone: 1, audience: "moradores", intro: "Farmácias e drogarias, muitas com entrega." },
-  { slug: "motoristas", pt: "Motoristas", en: "Drivers", icon: "Car", tone: 6, audience: "moradores", intro: "Motoristas particulares e mototáxis de confiança." },
-  { slug: "servicos", pt: "Serviços", en: "Services", icon: "Wrench", tone: 4, audience: "moradores", intro: "Pedreiros, gesseiros, pintores, eletricistas e outros profissionais da região." },
+  { slug: "hoteis-e-pousadas", pt: "Hotéis e Pousadas", en: "Hotels & Inns", icon: "BedDouble", tone: 1, intro: "Pousadas pé na areia, hotéis charmosos e refúgios tranquilos para descansar na Rota Ecológica." },
+  { slug: "bares-e-restaurantes", pt: "Bares e Restaurantes", en: "Bars & Restaurants", icon: "UtensilsCrossed", tone: 2, intro: "Frutos do mar, comida regional e bares à beira-mar para todos os gostos." },
+  { slug: "passeios", pt: "Passeios e Experiências", en: "Tours & Experiences", icon: "Sailboat", tone: 4, intro: "Buggy, barco, piscinas naturais, mergulho, jangada e turismo ecológico." },
+  { slug: "receptivos", pt: "Receptivos", en: "Transfers & Agencies", icon: "Bus", tone: 4, intro: "Transfers, city tours e agências que recebem você na rota." },
+  { slug: "pizzas-burgers-lanches", pt: "Pizzas, Burgers e Lanches", en: "Pizza, Burgers & Snacks", icon: "Pizza", tone: 3, intro: "Pizzarias, hamburguerias e lanchonetes da região, muitas com delivery." },
+  { slug: "bebidas", pt: "Bebidas", en: "Drinks", icon: "Wine", tone: 5, intro: "Distribuidoras, adegas e entrega de bebidas geladas." },
+  { slug: "servicos", pt: "Serviços", en: "Services", icon: "Wrench", tone: 4, intro: "Pedreiros, gesseiros, pintores, eletricistas e outros profissionais da região." },
+  { slug: "comercio", pt: "Comércio em Geral", en: "General Stores", icon: "Store", tone: 6, intro: "Mercadinhos, lojas e comércio local." },
+  { slug: "deposito-de-construcao", pt: "Depósito de Construção", en: "Building Supplies", icon: "Warehouse", tone: 3, intro: "Materiais de construção, ferragens e tintas com entrega na região." },
+  { slug: "saloes-e-barbearias", pt: "Salão de Beleza e Barbearias", en: "Beauty & Barbers", icon: "Scissors", tone: 5, intro: "Salões de beleza, barbearias e cuidados pessoais." },
+  { slug: "acougues", pt: "Açougues", en: "Butchers", icon: "Beef", tone: 2, intro: "Carnes frescas e açougues da região." },
+  { slug: "farmacias", pt: "Farmácias", en: "Pharmacies", icon: "Pill", tone: 1, intro: "Farmácias e drogarias, muitas com entrega." },
+  { slug: "motoristas", pt: "Motoristas", en: "Drivers", icon: "Car", tone: 6, intro: "Motoristas particulares e mototáxis de confiança." },
 ];
 
 export const SUBCATEGORIES: Record<string, { slug: string; pt: string; en: string }[]> = {

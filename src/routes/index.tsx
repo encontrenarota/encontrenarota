@@ -56,8 +56,6 @@ export function SearchBar({ initialQ = "", initialCity = "" }: { initialQ?: stri
 function Home() {
   const { t, lang } = useT();
   const { data } = useSuspenseQuery(businessesQuery);
-  const [aud, setAud] = useState<"all" | "turistas" | "moradores">("all");
-  const cats = CATEGORIES.filter((c) => aud === "all" || c.audience === aud);
   const featured = data.filter((b) => b.plan !== "gratuito").sort((a, b) => (a.plan === "premium" ? -1 : 0) - (b.plan === "premium" ? -1 : 0));
   const reviews = data.reduce((s, b) => s + b.reviewCount, 0);
 
@@ -92,17 +90,9 @@ function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-12">
-        <div className="flex flex-col items-center gap-4">
-          <h2 className="text-2xl font-bold sm:text-3xl">Explore por categoria</h2>
-          <div className="inline-flex rounded-xl bg-card p-1 shadow-sm" role="tablist" aria-label="Público">
-            {([["all", t("all")], ["turistas", t("tourists")], ["moradores", t("locals")]] as const).map(([k, l]) => (
-              <button key={k} role="tab" aria-selected={aud === k} onClick={() => setAud(k)}
-                className={`h-11 rounded-lg px-3 text-sm font-semibold sm:px-4 ${aud === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{l}</button>
-            ))}
-          </div>
-        </div>
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">Explore por categoria</h2>
         <ul className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          {cats.map((c) => (
+          {CATEGORIES.map((c) => (
             <li key={c.slug}>
               <Link to="/categoria/$categoria" params={{ categoria: c.slug }} className="flex h-full flex-col items-center gap-2 rounded-2xl bg-card p-3 text-center text-xs font-medium shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:text-sm">
                 <CategoryIcon slug={c.slug} />
