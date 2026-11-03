@@ -1,11 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Menu, X, MapPinned } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "./ui/button";
 import { useT, type TKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import logoLight from "@/assets/logo-encontre-na-rota.png.asset.json";
+import logoDark from "@/assets/logo-encontre-na-rota-dark.png.asset.json";
 
 const LINKS: { to: "/" | "/estabelecimentos" | "/mapa" | "/planos" | "/cadastrar"; k: TKey }[] = [
   { to: "/", k: "home" },
@@ -16,11 +18,16 @@ const LINKS: { to: "/" | "/estabelecimentos" | "/mapa" | "/planos" | "/cadastrar
 ];
 
 export function Logo({ light }: { light?: boolean }) {
-  // Logo slot: replace the icon + text with the brand logo file when available.
+  // Brand wordmark: white version for dark surfaces, green version for light ones.
   return (
-    <Link to="/" className={`flex min-w-0 items-center gap-2 font-display text-lg font-bold ${light ? "text-primary-foreground" : ""}`} aria-label="Encontre na Rota — início">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sun text-sun-foreground"><MapPinned className="size-5" /></span>
-      <span className="truncate">Encontre na Rota</span>
+    <Link to="/" className="flex min-w-0 items-center" aria-label="Encontre na Rota — início">
+      <img
+        src={(light ? logoLight : logoDark).url}
+        alt="Encontre na Rota"
+        width={1920}
+        height={368}
+        className="h-8 w-auto sm:h-9"
+      />
     </Link>
   );
 }
