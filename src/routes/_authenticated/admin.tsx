@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
+import { Pencil, X } from "lucide-react";
+import { Edit, Photos, type B } from "./painel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administração - Encontre na Rota" }, { name: "robots", content: "noindex" }] }),
@@ -43,8 +45,9 @@ const sel = "h-11 rounded-xl border border-input bg-card px-3 text-sm";
 
 function Businesses() {
   const qc = useQueryClient();
-  const [f, setF] = useState({ status: "em_analise", plan: "", city: "" });
+  const [f, setF] = useState({ status: "", plan: "", city: "" });
   const [report, setReport] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const { data = [], isLoading } = useQuery({
     queryKey: ["me", "admin", "businesses", f],
     queryFn: async () => {
@@ -94,14 +97,35 @@ function Businesses() {
                 {b.status !== "publicado" && <Button size="sm" variant="accent" onClick={() => update(b.id, { status: "publicado", rejection_reason: null }, "Aprovado e publicado.")}>Aprovar</Button>}
                 <Button size="sm" variant="outline" onClick={() => { const r = prompt("Motivo da reprovação (será exibido ao comerciante):"); if (r?.trim()) update(b.id, { status: "reprovado", rejection_reason: r.trim() }, "Reprovado."); }}>Reprovar</Button>
                 <Button size="sm" variant="outline" onClick={() => update(b.id, { verified: !b.verified }, b.verified ? "Selo removido." : "Marcado como verificado.")}>{b.verified ? "Remover verificado" : "Marcar verificado"}</Button>
+                <Button size="sm" variant="accent" onClick={() => setEditing(editing === b.id ? null : b.id)}>{editing === b.id ? <><X /> Fechar edição</> : <><Pencil /> Editar</>}</Button>
                 <Button size="sm" variant="ghost" onClick={() => setReport(report === b.id ? null : b.id)}>Relatório</Button>
                 {b.status === "publicado" && <Button size="sm" variant="ghost" asChild><Link to="/negocio/$slug" params={{ slug: b.slug }}>Ver página</Link></Button>}
               </div>
               {report === b.id && <AdminReport id={b.id} />}
+              {editing === b.id && <AdminEditor id={b.id} />}
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function AdminEditor({ id }: { id: string }) {
+  const { user } = useAuth();
+  const [tab, setTab] = useState<"dados" | "fotos">("dados");
+  const { data, isLoading } = useQuery({
+    queryKey: ["me", "admin", "edit", id],
+    queryFn: async () => (await supabase.from("businesses").select("*, photos:business_photos(*)").eq("id", id).single()).data as unknown as B | null,
+  });
+  if (isLoading || !data || !user) return <p className="mt-3 text-sm text-muted-foreground">Carregando...</p>;
+  return (
+    <div className="mt-4 space-y-4 rounded-2xl border bg-background p-4">
+      <div className="flex gap-2">
+        <Button size="sm" variant={tab === "dados" ? "default" : "outline"} onClick={() => setTab("dados")}>Dados</Button>
+        <Button size="sm" variant={tab === "fotos" ? "default" : "outline"} onClick={() => setTab("fotos")}>Fotos</Button>
+      </div>
+      {tab === "dados" ? <Edit b={data} /> : <Photos b={data} userId={user.id} />}
     </div>
   );
 }

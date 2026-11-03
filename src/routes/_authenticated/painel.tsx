@@ -101,7 +101,7 @@ function Page() {
   );
 }
 
-type B = { id: string; slug: string; name: string; plan: string; status: string; [k: string]: unknown; photos: { id: string; url: string; position: number; is_main: boolean; storage_path: string | null }[] };
+export type B = { id: string; slug: string; name: string; plan: string; status: string; [k: string]: unknown; photos: { id: string; url: string; position: number; is_main: boolean; storage_path: string | null }[] };
 
 function useEvents(businessId: string, days: number) {
   return useQuery({
@@ -165,7 +165,7 @@ function daily(ev: { kind: string; created_at: string }[], days: number) {
   return out;
 }
 
-function Edit({ b }: { b: B }) {
+export function Edit({ b }: { b: B }) {
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   const s = (k: string) => (b[k] == null ? "" : String(b[k]));
@@ -188,7 +188,7 @@ function Edit({ b }: { b: B }) {
   return <BusinessForm key={b.id} initial={initial} onSubmit={save} saving={saving} />;
 }
 
-function Photos({ b, userId }: { b: B; userId: string }) {
+export function Photos({ b, userId }: { b: B; userId: string }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
