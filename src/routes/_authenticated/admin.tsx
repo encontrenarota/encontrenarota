@@ -45,7 +45,7 @@ const sel = "h-11 rounded-xl border border-input bg-card px-3 text-sm";
 
 function Businesses() {
   const qc = useQueryClient();
-  const [f, setF] = useState({ status: "em_analise", plan: "", city: "" });
+  const [f, setF] = useState({ status: "", plan: "", city: "" });
   const [report, setReport] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const { data = [], isLoading } = useQuery({
