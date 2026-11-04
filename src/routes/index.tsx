@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, Store, Star, MapPin, MessageCircle, ClipboardList, BadgeCheck, Sparkles } from "lucide-react";
 import hero from "@/assets/hero-rota.jpg";
 import { businessesQuery } from "@/lib/queries";
+import { shuffle, type Business } from "@/lib/business";
 import { CATEGORIES, CITIES } from "@/lib/constants";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { BusinessCard } from "@/components/BusinessCard";
@@ -56,8 +57,11 @@ export function SearchBar({ initialQ = "", initialCity = "" }: { initialQ?: stri
 function Home() {
   const { t, lang } = useT();
   const { data } = useSuspenseQuery(businessesQuery);
-  const featured = data.filter((b) => b.plan !== "gratuito").sort((a, b) => (a.plan === "premium" ? -1 : 0) - (b.plan === "premium" ? -1 : 0));
+  const featured = useMemo(() => data.filter((b) => b.plan !== "gratuito"), [data]);
   const reviews = data.reduce((s, b) => s + b.reviewCount, 0);
+  // ordem dos destaques muda a cada abertura da página; embaralha após a hidratação
+  const [featuredOrder, setFeaturedOrder] = useState<Business[]>(featured);
+  useEffect(() => { setFeaturedOrder(shuffle(featured)); }, [featured]);
 
   return (
     <>
@@ -110,11 +114,9 @@ function Home() {
               <h2 className="text-2xl font-bold sm:text-3xl">Em Destaque</h2>
               <Link to="/estabelecimentos" className="text-sm font-semibold text-primary hover:underline">Ver todos</Link>
             </div>
-            <div className="scrollbar-none -mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4">
-              {featured.map((b) => (
-                <div key={b.id} className="w-[80%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
-                  <BusinessCard b={b} />
-                </div>
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {featuredOrder.map((b) => (
+                <BusinessCard key={b.id} b={b} />
               ))}
             </div>
           </div>
