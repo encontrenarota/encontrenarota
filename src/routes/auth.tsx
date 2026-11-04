@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/lib/auth";
+import { PASSWORD_HINT, passwordError } from "@/lib/password";
 
 const safeNext = (n: unknown) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/painel");
 
@@ -45,6 +46,8 @@ function Page() {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) toast.error("E-mail ou senha incorretos.");
     } else {
+      const pwErr = passwordError(password);
+      if (pwErr) { toast.error(pwErr); setBusy(false); return; }
       const { error } = await supabase.auth.signUp({
         email, password,
         options: { emailRedirectTo: `${window.location.origin}${target}`, data: { full_name: name } },
@@ -76,7 +79,7 @@ function Page() {
         <form onSubmit={submit} className="space-y-3">
           {mode === "up" && <div><Label htmlFor="name">Seu nome</Label><Input id="name" className="h-11" value={name} onChange={(e) => setName(e.target.value)} required /></div>}
           <div><Label htmlFor="email">E-mail</Label><Input id="email" type="email" autoComplete="email" className="h-11" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
-          <div><Label htmlFor="pw">Senha</Label><Input id="pw" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={6} className="h-11" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
+          <div><Label htmlFor="pw">Senha</Label><Input id="pw" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={6} className="h-11" value={password} onChange={(e) => setPassword(e.target.value)} required />{mode === "up" && <p className="mt-1 text-xs text-muted-foreground">{PASSWORD_HINT}</p>}</div>
           <Button type="submit" variant="accent" className="w-full" disabled={busy}>{busy ? "Aguarde..." : mode === "in" ? "Entrar" : "Criar conta"}</Button>
         </form>
         {mode === "in" && (

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { PASSWORD_HINT, passwordError } from "@/lib/password";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -26,6 +27,8 @@ function Page() {
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const pwErr = passwordError(pw);
+    if (pwErr) { toast.error(pwErr); return; }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
@@ -36,7 +39,7 @@ function Page() {
     <div className="mx-auto max-w-md px-4 py-12">
       <form onSubmit={submit} className="space-y-3 rounded-2xl bg-card p-6 shadow-sm">
         <h1 className="text-2xl font-bold">Definir nova senha</h1>
-        <div><Label htmlFor="pw">Nova senha</Label><Input id="pw" type="password" autoComplete="new-password" minLength={6} className="h-11" value={pw} onChange={(e) => setPw(e.target.value)} required /></div>
+        <div><Label htmlFor="pw">Nova senha</Label><Input id="pw" type="password" autoComplete="new-password" className="h-11" value={pw} onChange={(e) => setPw(e.target.value)} required /><p className="mt-1 text-xs text-muted-foreground">{PASSWORD_HINT}</p></div>
         <Button type="submit" variant="accent" className="w-full" disabled={busy}>{busy ? "Aguarde..." : "Salvar senha"}</Button>
       </form>
     </div>

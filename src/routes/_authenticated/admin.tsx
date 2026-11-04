@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
 import { Pencil, X } from "lucide-react";
+import { ChangePassword } from "@/components/ChangePassword";
 import { Edit, Photos, type B } from "./painel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados">("negocios");
+  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "senha">("negocios");
   const { data: pending = 0 } = useQuery({
     queryKey: ["me", "admin", "pending"],
     enabled: isAdmin,
@@ -31,11 +32,13 @@ function Page() {
         <Button variant={tab === "negocios" ? "default" : "outline"} onClick={() => setTab("negocios")}>Negócios {pending > 0 && <span className="rounded-full bg-sun px-2 text-xs text-sun-foreground">{pending} em análise</span>}</Button>
         <Button variant={tab === "denuncias" ? "default" : "outline"} onClick={() => setTab("denuncias")}>Denúncias</Button>
         <Button variant={tab === "interessados" ? "default" : "outline"} onClick={() => setTab("interessados")}>Interessados nos planos</Button>
+        <Button variant={tab === "senha" ? "default" : "outline"} onClick={() => setTab("senha")}>Alterar senha</Button>
       </div>
       <div className="mt-6">
         {tab === "negocios" && <Businesses />}
         {tab === "denuncias" && <Reports />}
         {tab === "interessados" && <Interests />}
+        {tab === "senha" && <ChangePassword />}
       </div>
     </div>
   );
@@ -98,6 +101,15 @@ function Businesses() {
                 <Button size="sm" variant="outline" onClick={() => { const r = prompt("Motivo da reprovação (será exibido ao comerciante):"); if (r?.trim()) update(b.id, { status: "reprovado", rejection_reason: r.trim() }, "Reprovado."); }}>Reprovar</Button>
                 <Button size="sm" variant="outline" onClick={() => update(b.id, { verified: !b.verified }, b.verified ? "Selo removido." : "Marcado como verificado.")}>{b.verified ? "Remover verificado" : "Marcar verificado"}</Button>
                 <Button size="sm" variant="accent" onClick={() => setEditing(editing === b.id ? null : b.id)}>{editing === b.id ? <><X /> Fechar edição</> : <><Pencil /> Editar</>}</Button>
+                <Button size="sm" variant="outline" onClick={async () => {
+                  const email = prompt("E-mail da conta do novo responsável (a pessoa precisa já ter criado conta no site):");
+                  if (!email?.trim()) return;
+                  const { data: r, error } = await supabase.rpc("admin_transfer_business", { _business_id: b.id, _email: email.trim() });
+                  if (error) return toast.error("Falha ao repassar.");
+                  if (r === "not_found") return toast.error("Nenhuma conta encontrada com esse e-mail.");
+                  toast.success("Estabelecimento repassado. Ele já aparece no painel do usuário.");
+                  qc.invalidateQueries({ queryKey: ["me", "admin"] });
+                }}>Repassar para usuário</Button>
                 <Button size="sm" variant="ghost" onClick={() => setReport(report === b.id ? null : b.id)}>Relatório</Button>
                 {b.status === "publicado" && <Button size="sm" variant="ghost" asChild><Link to="/negocio/$slug" params={{ slug: b.slug }}>Ver página</Link></Button>}
               </div>

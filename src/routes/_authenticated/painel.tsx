@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import QRCode from "qrcode";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { LayoutDashboard, Pencil, Images, Star, BarChart3, Crown, Trash2, ArrowUp, ArrowDown, Download, Flag } from "lucide-react";
+import { LayoutDashboard, Pencil, Images, Star, BarChart3, Crown, Trash2, ArrowUp, ArrowDown, Download, Flag, KeyRound } from "lucide-react";
+import { ChangePassword } from "@/components/ChangePassword";
 import { supabase } from "@/integrations/supabase/client";
 import { BusinessForm, emptyForm, toRow, type BusinessFormValues } from "@/components/BusinessForm";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ const TABS = [
   { id: "avaliacoes", label: "Avaliações", I: Star },
   { id: "relatorios", label: "Relatórios", I: BarChart3 },
   { id: "plano", label: "Meu plano", I: Crown },
+  { id: "senha", label: "Senha", I: KeyRound },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -58,6 +60,7 @@ function Page() {
         <h1 className="text-2xl font-bold">Você ainda não tem negócios</h1>
         <p className="mt-2 text-muted-foreground">Cadastre o seu grátis em poucos minutos.</p>
         <Button asChild variant="accent" className="mt-6"><Link to="/cadastrar">Cadastrar meu negócio</Link></Button>
+        <div className="mt-10 text-left"><ChangePassword /></div>
       </div>
     );
   const b = list.find((x) => x.id === id) ?? list[0];
@@ -80,7 +83,7 @@ function Page() {
         <div role="alert" className="mb-4 rounded-xl border border-destructive bg-card p-4 text-sm"><strong>Motivo da reprovação:</strong> {b.rejection_reason}. Edite as informações para reenviar.</div>
       )}
       <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <nav aria-label="Painel" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-card lg:static lg:flex lg:flex-col lg:gap-1 lg:self-start lg:rounded-2xl lg:border-0 lg:p-2 lg:shadow-sm">
+        <nav aria-label="Painel" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t bg-card lg:static lg:flex lg:flex-col lg:gap-1 lg:self-start lg:rounded-2xl lg:border-0 lg:p-2 lg:shadow-sm">
           {TABS.map((t) => (
             <button key={t.id} onClick={() => go(t.id)} aria-current={aba === t.id ? "page" : undefined}
               className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2 lg:rounded-lg lg:px-3 lg:text-sm ${aba === t.id ? "text-primary lg:bg-secondary" : "text-muted-foreground"}`}>
@@ -95,6 +98,7 @@ function Page() {
           {aba === "avaliacoes" && <ReviewsTab b={b} />}
           {aba === "relatorios" && <Reports b={b} />}
           {aba === "plano" && <PlanTab b={b} />}
+          {aba === "senha" && <ChangePassword />}
         </div>
       </div>
     </div>
