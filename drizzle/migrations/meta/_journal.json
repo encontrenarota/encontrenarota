@@ -8,6 +8,13 @@
       "when": 1791379466787,
       "tag": "0000_encontre_na_rota_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793810899694,
+      "tag": "0001_admin_transfer_business",
+      "breakpoints": true
     }
   ]
 }
