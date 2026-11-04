@@ -95,6 +95,15 @@ export function mainPhoto(b: Pick<Business, "photos">) {
   return (ps.find((p) => p.is_main) ?? ps[0])?.url;
 }
 
+export function shuffle<T>(list: T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 export function searchMatches(b: Business, q: string, labels: { cat?: string; sub?: string }) {
   if (!q) return true;
   const hay = normalize([b.name, b.description ?? "", labels.cat ?? "", labels.sub ?? ""].join(" "));
