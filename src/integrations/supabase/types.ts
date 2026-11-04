@@ -357,6 +357,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_transfer_business: {
+        Args: { _business_id: string; _email: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
