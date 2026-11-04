@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { whatsappLink, isOpenNow, normalize } from "@/lib/business";
+import { whatsappLink, isOpenNow, normalize, shuffle } from "@/lib/business";
 
 describe("regras de negócio", () => {
   it("link do WhatsApp usa 55 + número e mensagem padrão", () => {
@@ -16,5 +16,12 @@ describe("regras de negócio", () => {
   });
   it("busca ignora acentos e maiúsculas", () => {
     expect(normalize("São MIGUEL")).toBe("sao miguel");
+  });
+  it("embaralhar mantém todos os itens, sem duplicar nem perder", () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+    const out = shuffle(ids);
+    expect(out).toHaveLength(ids.length);
+    expect([...out].sort()).toEqual([...ids].sort());
+    expect(ids).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]);
   });
 });

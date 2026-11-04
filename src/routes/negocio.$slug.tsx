@@ -103,11 +103,11 @@ function Page() {
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-6">
           <div className="overflow-hidden rounded-2xl bg-card shadow-sm">
-            <div className="aspect-video bg-muted">
+            <div className="relative aspect-video bg-muted">
               {photos[active] ? (
-                <img src={photos[active].url} alt={`${b.name} — foto ${active + 1}`} className="h-full w-full object-cover" />
+                <img src={photos[active].url} alt={`${b.name} — foto ${active + 1}`} className="absolute inset-0 h-full w-full object-cover" />
               ) : (
-                <div className="grid h-full place-items-center bg-secondary"><CategoryIcon slug={b.category} size="lg" /></div>
+                <div className="absolute inset-0 grid place-items-center bg-secondary"><CategoryIcon slug={b.category} size="lg" /></div>
               )}
             </div>
             {photos.length > 1 && (
