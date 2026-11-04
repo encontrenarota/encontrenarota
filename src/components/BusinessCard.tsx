@@ -35,9 +35,9 @@ export function BusinessCard({ b }: { b: Business }) {
     <article className="card-lift flex h-full flex-col overflow-hidden rounded-2xl bg-card">
       <div className="relative aspect-video bg-muted">
         {photo && !broken ? (
-          <img src={photo} alt={`Foto de ${b.name}`} loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover object-center" />
+          <img src={photo} alt={`Foto de ${b.name}`} loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover object-center" />
         ) : (
-          <div className="grid h-full w-full place-items-center bg-secondary">
+          <div className="absolute inset-0 grid place-items-center bg-secondary">
             <CategoryIcon slug={b.category} size="lg" />
           </div>
         )}

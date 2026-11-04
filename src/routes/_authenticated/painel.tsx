@@ -245,7 +245,7 @@ export function Photos({ b, userId }: { b: B; userId: string }) {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {photos.map((p, i) => (
           <li key={p.id} className="overflow-hidden rounded-2xl bg-card shadow-sm">
-            <div className="relative aspect-video"><img src={p.url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />{p.is_main && <span className="absolute left-2 top-2 rounded-full bg-sun px-2 py-0.5 text-xs font-semibold text-sun-foreground">Principal</span>}</div>
+            <div className="relative aspect-video"><img src={p.url} alt={`Foto ${i + 1}`} className="absolute inset-0 h-full w-full object-cover" />{p.is_main && <span className="absolute left-2 top-2 rounded-full bg-sun px-2 py-0.5 text-xs font-semibold text-sun-foreground">Principal</span>}</div>
             <div className="flex gap-1 p-2">
               {!p.is_main && <Button size="sm" variant="outline" onClick={() => setMain(p.id)}>Principal</Button>}
               <Button size="sm" variant="ghost" aria-label="Mover para trás" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp /></Button>
