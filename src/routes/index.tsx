@@ -114,11 +114,23 @@ function Home() {
               <h2 className="text-2xl font-bold sm:text-3xl">Em Destaque</h2>
               <Link to="/estabelecimentos" className="text-sm font-semibold text-primary hover:underline">Ver todos</Link>
             </div>
-            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {featuredOrder.map((b) => (
-                <BusinessCard key={b.id} b={b} />
-              ))}
-            </div>
+            {featuredOrder.some((b) => b.plan === "premium") && (
+              <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {featuredOrder.filter((b) => b.plan === "premium").map((b) => (
+                  <BusinessCard key={b.id} b={b} />
+                ))}
+              </div>
+            )}
+            {featuredOrder.some((b) => b.plan !== "premium") && (
+              <>
+                <h3 className="mt-10 text-xl font-bold sm:text-2xl">Mais anúncios na Rota</h3>
+                <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {featuredOrder.filter((b) => b.plan !== "premium").map((b) => (
+                    <BusinessCard key={b.id} b={b} />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </section>
       )}
