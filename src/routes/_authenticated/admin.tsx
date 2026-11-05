@@ -76,7 +76,7 @@ function Businesses() {
           <option value="">Todos os status</option><option value="em_analise">Em análise</option><option value="publicado">Publicado</option><option value="reprovado">Reprovado</option>
         </select>
         <select aria-label="Plano" className={sel} value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}>
-          <option value="">Todos os planos</option><option value="gratuito">Gratuito</option><option value="destaque">Destaque</option><option value="premium">Premium</option>
+          <option value="">Todos os planos</option><option value="gratuito">Gratuito</option><option value="destaque">Padrão</option><option value="premium">Destaque</option>
         </select>
         <select aria-label="Cidade" className={sel} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })}>
           <option value="">Todas as cidades</option>{CITIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
@@ -93,7 +93,7 @@ function Businesses() {
                   {b.rejection_reason && <p className="text-sm text-destructive">Motivo: {b.rejection_reason}</p>}
                 </div>
                 <select aria-label="Alterar plano" className={sel} value={b.plan} onChange={(e) => update(b.id, { plan: e.target.value }, "Plano alterado.")}>
-                  <option value="gratuito">Gratuito</option><option value="destaque">Destaque</option><option value="premium">Premium</option>
+                  <option value="gratuito">Gratuito</option><option value="destaque">Padrão</option><option value="premium">Destaque</option>
                 </select>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">

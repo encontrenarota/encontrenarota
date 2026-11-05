@@ -15,7 +15,7 @@ export const Route = createFileRoute("/planos")({
   head: () => ({
     meta: [
       { title: "Planos para negócios - Encontre na Rota" },
-      { name: "description", content: "Compare os planos Gratuito, Destaque e Premium e apareça para turistas e moradores da Rota dos Milagres." },
+      { name: "description", content: "Compare os planos Gratuito, Padrão e Destaque e apareça para turistas e moradores da Rota dos Milagres." },
       { property: "og:title", content: "Planos - Encontre na Rota" },
       { property: "og:description", content: "Divulgue seu negócio na Rota Ecológica dos Milagres." },
     ],
@@ -46,7 +46,7 @@ export function InterestDialog({ plan, onClose, businessId }: { plan: "destaque"
   return (
     <Dialog open={!!plan} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Quero ser avisado — plano {plan === "premium" ? "Premium" : "Destaque"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Quero ser avisado — plano {plan === "premium" ? "Destaque" : "Padrão"}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <div><Label htmlFor="i-name">Nome</Label><Input id="i-name" className="h-11" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
           <div><Label htmlFor="i-email">E-mail</Label><Input id="i-email" type="email" className="h-11" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></div>
@@ -91,7 +91,7 @@ function Page() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-center text-3xl font-bold">Planos</h1>
-      <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">Comece grátis. Quando quiser mais visibilidade, os planos Destaque e Premium colocam seu negócio na vitrine.</p>
+      <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">Comece grátis. Quando quiser mais visibilidade, os planos Padrão e Destaque colocam seu negócio na vitrine.</p>
       <div className="mt-8"><PlansGrid onInterest={setPlan} /></div>
       <InterestDialog plan={plan} onClose={() => setPlan(null)} />
     </div>

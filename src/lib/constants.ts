@@ -47,8 +47,8 @@ export const SUBCATEGORIES: Record<string, { slug: string; pt: string; en: strin
 
 export const PLANS = [
   { id: "gratuito", name: "Gratuito", price: "R$ 0", photos: 3, features: ["Aparece na lista e na busca", "Até 3 fotos", "Botão de WhatsApp", "Avaliações de clientes"] },
-  { id: "destaque", name: "Destaque", price: "Em breve", photos: 6, features: ["Tudo do Gratuito", "Seção \"Em Destaque\" da home", "Selo \"Destaque\"", "Até 6 fotos"] },
-  { id: "premium", name: "Premium", price: "Em breve", photos: 10, features: ["Tudo do Destaque", "Primeira posição na categoria", "Até 10 fotos", "Relatório detalhado de visualizações e cliques"] },
+  { id: "destaque", name: "Padrão", price: "Em breve", photos: 6, features: ["Tudo do Gratuito", "Seção \"Em Destaque\" da home", "Selo \"Padrão\"", "Até 6 fotos"] },
+  { id: "premium", name: "Destaque", price: "Em breve", photos: 10, features: ["Tudo do Padrão", "Primeira posição na categoria", "Até 10 fotos", "Relatório detalhado de visualizações e cliques"] },
 ] as const;
 
 export const PAYMENTS = [

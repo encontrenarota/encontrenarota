@@ -356,7 +356,7 @@ function Reports({ b }: { b: B }) {
         <div className={premium ? "" : "pointer-events-none select-none blur-sm"} aria-hidden={!premium}>
           <div className="h-64"><ResponsiveContainer><BarChart data={rows}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="d" fontSize={11} /><YAxis allowDecimals={false} fontSize={11} width={28} /><Tooltip /><Bar dataKey="views" name="Visualizações" fill="var(--brand-forest)" /><Bar dataKey="whatsapp" name="WhatsApp" fill="var(--brand-coral)" /></BarChart></ResponsiveContainer></div>
         </div>
-        {!premium && <div className="absolute inset-0 grid place-items-center p-4 text-center"><div className="rounded-xl bg-card p-4 shadow"><p className="font-semibold">Detalhamento diário é exclusivo do plano Premium</p><p className="text-sm text-muted-foreground">Veja a aba "Meu plano".</p></div></div>}
+        {!premium && <div className="absolute inset-0 grid place-items-center p-4 text-center"><div className="rounded-xl bg-card p-4 shadow"><p className="font-semibold">Detalhamento diário é exclusivo do plano Destaque</p><p className="text-sm text-muted-foreground">Veja a aba "Meu plano".</p></div></div>}
       </div>
     </div>
   );

@@ -124,7 +124,7 @@ function Page() {
           <div>
             <div className="flex flex-wrap gap-2">
               <Badge tone="primary">{cat?.pt}{sub ? ` · ${sub.pt}` : ""}</Badge>
-              {b.plan !== "gratuito" && <Badge tone="sun">Destaque</Badge>}
+              {b.plan !== "gratuito" && <Badge tone="sun">{b.plan === "premium" ? "Destaque" : "Padrão"}</Badge>}
               {b.verified && <Badge tone="card"><BadgeCheck className="size-4 text-primary" /> Verificado</Badge>}
             </div>
             <h1 className="mt-3 text-3xl font-bold">{b.name}</h1>
