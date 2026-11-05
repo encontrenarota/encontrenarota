@@ -3,6 +3,7 @@ export const CITIES = [
   { slug: "sao-miguel-dos-milagres", name: "São Miguel dos Milagres", lat: -9.2655, lng: -35.372 },
   { slug: "passo-de-camaragibe", name: "Passo de Camaragibe", lat: -9.24, lng: -35.49 },
   { slug: "porto-de-pedras", name: "Porto de Pedras", lat: -9.16, lng: -35.30 },
+  { slug: "toda-a-rota", name: "Toda a Rota", lat: -9.22, lng: -35.38 },
 ] as const;
 
 export type Category = {
@@ -70,6 +71,10 @@ export const DAYS = [
 export const SUPPORT_WHATSAPP = "5582999999999"; // TODO: número real de suporte
 
 export const getCategory = (slug?: string | null) => CATEGORIES.find((c) => c.slug === slug);
+export const ALL_ROUTE_CITY = "toda-a-rota";
+/** Business with city "toda-a-rota" serves every city. */
+export const servesCity = (bizCity: string, wanted?: string | null) =>
+  !wanted || bizCity === wanted || bizCity === ALL_ROUTE_CITY;
 export const getCity = (slug?: string | null) => CITIES.find((c) => c.slug === slug);
 export const getSub = (cat?: string | null, sub?: string | null) =>
   (cat ? SUBCATEGORIES[cat] : undefined)?.find((s) => s.slug === sub);

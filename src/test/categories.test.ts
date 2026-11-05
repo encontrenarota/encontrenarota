@@ -14,3 +14,10 @@ describe("catálogo único de categorias", () => {
     expect(CATEGORIES.some((category) => "audience" in category)).toBe(false);
   });
 });
+import { servesCity } from "@/lib/constants";
+describe("Toda a Rota", () => {
+  it("aparece no filtro de qualquer cidade", () => {
+    expect(servesCity("toda-a-rota", "porto-de-pedras")).toBe(true);
+    expect(servesCity("passo-de-camaragibe", "porto-de-pedras")).toBe(false);
+  });
+});

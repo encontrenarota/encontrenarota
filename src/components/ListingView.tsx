@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { SlidersHorizontal, SearchX } from "lucide-react";
 import { businessesQuery } from "@/lib/queries";
 import { isOpenNow, searchMatches, normalize } from "@/lib/business";
-import { CATEGORIES, CITIES, SUBCATEGORIES, getCategory, getSub } from "@/lib/constants";
+import { CATEGORIES, CITIES, SUBCATEGORIES, getCategory, getSub, servesCity } from "@/lib/constants";
 import { BusinessCard } from "./BusinessCard";
 import { CategoryIcon } from "./CategoryIcon";
 import { Button } from "./ui/button";
@@ -43,7 +43,7 @@ export function ListingView({ search, onChange, title, intro, locked }: Props) {
     const list = data.filter((b) => {
       const cat = getCategory(b.category);
       const sub = getSub(b.category, b.subcategory);
-      if (search.cidade && b.city !== search.cidade) return false;
+      if (!servesCity(b.city, search.cidade)) return false;
       if (search.cat && b.category !== search.cat) return false;
       if (search.sub && b.subcategory !== search.sub) return false;
       if (search.preco && b.price_range !== search.preco) return false;

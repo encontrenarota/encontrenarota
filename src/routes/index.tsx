@@ -80,7 +80,7 @@ function Home() {
           {[
             { n: data.length, l: "negócios cadastrados", I: Store },
             { n: reviews, l: "avaliações", I: Star },
-            { n: CITIES.length, l: "regiões atendidas", I: MapPin },
+            { n: CITIES.filter((c) => c.slug !== "toda-a-rota").length, l: "regiões atendidas", I: MapPin },
           ].map(({ n, l, I }) => (
             <div key={l}>
               <dt className="sr-only">{l}</dt>
