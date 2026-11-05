@@ -61,7 +61,7 @@ function Home() {
   const reviews = data.reduce((s, b) => s + b.reviewCount, 0);
   // ordem dos destaques muda a cada abertura da página; embaralha após a hidratação
   const [featuredOrder, setFeaturedOrder] = useState<Business[]>(featured);
-  useEffect(() => { setFeaturedOrder(shuffle(featured)); }, [featured]);
+  useEffect(() => { setFeaturedOrder([...shuffle(featured.filter((b) => b.plan === "premium")), ...shuffle(featured.filter((b) => b.plan !== "premium"))]); }, [featured]);
 
   return (
     <>
