@@ -169,7 +169,7 @@ function Home() {
           {[
             ["É gratuito?", "Sim. O plano Gratuito coloca seu negócio na lista e na busca, com até 3 fotos e botão de WhatsApp. Planos pagos com mais visibilidade chegam em breve."],
             ["Como cadastrar?", "Clique em \"Cadastrar meu negócio\", crie sua conta e preencha nome, categoria, cidade, WhatsApp e uma foto. O restante você completa depois no painel."],
-            ["Como aparecer em destaque?", "Os planos Destaque e Premium colocam seu negócio na vitrine da página inicial. Registre seu interesse na página de Planos."],
+            ["Como aparecer em destaque?", "Os planos Padrão e Destaque colocam seu negócio na vitrine da página inicial. Registre seu interesse na página de Planos."],
             ["Como editar meu negócio?", "Entre na sua conta e acesse \"Meu painel\". Lá você edita informações, fotos, horários e responde avaliações."],
           ].map(([q, a]) => (
             <AccordionItem key={q} value={q}>
