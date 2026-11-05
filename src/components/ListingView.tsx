@@ -52,8 +52,9 @@ export function ListingView({ search, onChange, title, intro, locked }: Props) {
       if (search.aberto && isOpenNow(b.hours) !== true) return false;
       return searchMatches(b, search.q ?? "", { cat: cat?.pt, sub: sub?.pt });
     });
+    const planRank = (p: string) => (p === "premium" ? 2 : p === "destaque" ? 1 : 0);
     const premiumFirst = (a: typeof list[number], b: typeof list[number]) =>
-      search.cat ? Number(b.plan === "premium") - Number(a.plan === "premium") : 0;
+      planRank(b.plan) - planRank(a.plan);
     const ord = search.ordem ?? "avaliados";
     return list.sort((a, b) =>
       premiumFirst(a, b) ||
