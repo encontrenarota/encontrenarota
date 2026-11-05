@@ -43,7 +43,7 @@ export function BusinessCard({ b }: { b: Business }) {
         )}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <Badge tone="card">{cat ? (lang === "en" ? cat.en : cat.pt) : b.category}</Badge>
-          {b.plan !== "gratuito" && <Badge tone="sun">{b.plan === "premium" ? "Destaque" : "Padrão"}</Badge>}
+          {b.plan === "premium" && <Badge tone="sun">Destaque</Badge>}
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
