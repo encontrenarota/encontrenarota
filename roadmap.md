@@ -1,0 +1,2 @@
+- [ ] Adicionar troca independente das logos do topo e rodapé na Administração.
+- [ ] Verificar envio, persistência e acesso exclusivo do administrador.
