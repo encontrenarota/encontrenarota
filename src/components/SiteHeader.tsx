@@ -1,7 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { brandingQuery } from "@/lib/queries";
+import type { LogoSlot } from "@/lib/branding";
 import { Button } from "./ui/button";
 import { useT, type TKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
@@ -17,16 +19,18 @@ const LINKS: { to: "/" | "/estabelecimentos" | "/mapa" | "/planos" | "/cadastrar
   { to: "/cadastrar", k: "register" },
 ];
 
-export function Logo({ light }: { light?: boolean }) {
+export function Logo({ light, slot = "header" }: { light?: boolean; slot?: LogoSlot }) {
+  const { data } = useSuspenseQuery(brandingQuery);
+  const custom = data.find((item) => item.slot === slot);
   // Brand wordmark: white version for dark surfaces, green version for light ones.
   return (
     <Link to="/" className="flex min-w-0 items-center" aria-label="Encontre na Rota — início">
       <img
-        src={(light ? logoLight : logoDark).url}
+        src={custom?.url ?? (light ? logoLight : logoDark).url}
         alt="Encontre na Rota"
         width={1920}
         height={368}
-        className="h-8 w-auto sm:h-9"
+        className="h-8 w-auto max-w-full object-contain sm:h-9"
       />
     </Link>
   );

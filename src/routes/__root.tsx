@@ -18,6 +18,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { LangProvider } from "@/lib/i18n";
 import { AuthProvider } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { brandingQuery } from "@/lib/queries";
 
 function NotFoundComponent() {
   return (
@@ -50,6 +51,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: ({ context }) => context.queryClient.ensureQueryData(brandingQuery),
   head: () => ({
     meta: [
       { charSet: "utf-8" },

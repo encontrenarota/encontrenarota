@@ -11,7 +11,7 @@ export function SiteFooter() {
     <footer className="bg-primary-dark text-primary-foreground">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
-          <Logo light />
+          <Logo light slot="footer" />
           <p className="text-sm opacity-85">{t("footerTag")}</p>
         </div>
         <div>

@@ -1,10 +1,16 @@
 import { queryOptions } from "@tanstack/react-query";
-import { listBusinesses, getBusinessBySlug } from "./public.functions";
+import { listBusinesses, getBusinessBySlug, getBranding } from "./public.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 export const businessesQuery = queryOptions({
   queryKey: ["businesses"],
   queryFn: () => listBusinesses(),
+  staleTime: 60_000,
+});
+
+export const brandingQuery = queryOptions({
+  queryKey: ["branding"],
+  queryFn: () => getBranding(),
   staleTime: 60_000,
 });
 
