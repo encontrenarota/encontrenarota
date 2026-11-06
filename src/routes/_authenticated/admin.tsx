@@ -8,6 +8,7 @@ import { CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
 import { Pencil, X } from "lucide-react";
 import { ChangePassword } from "@/components/ChangePassword";
+import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
 import { Edit, Photos, type B } from "./painel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "senha">("negocios");
+  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "senha">("negocios");
   const { data: pending = 0 } = useQuery({
     queryKey: ["me", "admin", "pending"],
     enabled: isAdmin,
@@ -32,12 +33,16 @@ function Page() {
         <Button variant={tab === "negocios" ? "default" : "outline"} onClick={() => setTab("negocios")}>Negócios {pending > 0 && <span className="rounded-full bg-sun px-2 text-xs text-sun-foreground">{pending} em análise</span>}</Button>
         <Button variant={tab === "denuncias" ? "default" : "outline"} onClick={() => setTab("denuncias")}>Denúncias</Button>
         <Button variant={tab === "interessados" ? "default" : "outline"} onClick={() => setTab("interessados")}>Interessados nos planos</Button>
+        <Button variant={tab === "subcategorias" ? "default" : "outline"} onClick={() => setTab("subcategorias")}>Subcategorias</Button>
+        <Button variant={tab === "paginas" ? "default" : "outline"} onClick={() => setTab("paginas")}>Termos e Privacidade</Button>
         <Button variant={tab === "senha" ? "default" : "outline"} onClick={() => setTab("senha")}>Alterar senha</Button>
       </div>
       <div className="mt-6">
         {tab === "negocios" && <Businesses />}
         {tab === "denuncias" && <Reports />}
         {tab === "interessados" && <Interests />}
+        {tab === "subcategorias" && <AdminSubcategories />}
+        {tab === "paginas" && <AdminPages />}
         {tab === "senha" && <ChangePassword />}
       </div>
     </div>

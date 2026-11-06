@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { SlidersHorizontal, SearchX } from "lucide-react";
-import { businessesQuery } from "@/lib/queries";
+import { businessesQuery, useSubs, findSub } from "@/lib/queries";
 import { isOpenNow, searchMatches, normalize } from "@/lib/business";
-import { CATEGORIES, CITIES, SUBCATEGORIES, getCategory, getSub, servesCity } from "@/lib/constants";
+import { CATEGORIES, CITIES, getCategory, servesCity } from "@/lib/constants";
 import { BusinessCard } from "./BusinessCard";
 import { CategoryIcon } from "./CategoryIcon";
 import { Button } from "./ui/button";
@@ -37,12 +37,13 @@ type Props = {
 export function ListingView({ search, onChange, title, intro, locked }: Props) {
   const { data } = useSuspenseQuery(businessesQuery);
   const [qDraft, setQDraft] = useState(search.q ?? "");
+  const subMap = useSubs();
   const set = (patch: Partial<ListingSearch>) => onChange({ ...search, ...patch });
 
   const results = useMemo(() => {
     const list = data.filter((b) => {
       const cat = getCategory(b.category);
-      const sub = getSub(b.category, b.subcategory);
+      const sub = findSub(subMap, b.category, b.subcategory);
       if (!servesCity(b.city, search.cidade)) return false;
       if (search.cat && b.category !== search.cat) return false;
       if (search.sub && b.subcategory !== search.sub) return false;
@@ -61,9 +62,9 @@ export function ListingView({ search, onChange, title, intro, locked }: Props) {
       (ord === "az" ? normalize(a.name).localeCompare(normalize(b.name))
         : ord === "recentes" ? b.created_at.localeCompare(a.created_at)
         : b.rating - a.rating || b.reviewCount - a.reviewCount));
-  }, [data, search]);
+  }, [data, search, subMap]);
 
-  const subs = search.cat ? SUBCATEGORIES[search.cat] : undefined;
+  const subs = search.cat ? subMap[search.cat] : undefined;
 
   const Filters = (
     <div className="space-y-5">

@@ -61,3 +61,18 @@ export const getBusinessBySlug = createServerFn({ method: "GET" })
       })),
     };
   });
+
+export type Sub = { id: string; category: string; slug: string; name: string; position: number };
+
+export const listSubcategories = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient().from("subcategories").select("id,category,slug,name,position").order("position").order("name");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Sub[];
+});
+
+export const getSitePage = createServerFn({ method: "GET" })
+  .inputValidator((d: { slug: string }) => z.object({ slug: z.string().max(40) }).parse(d))
+  .handler(async ({ data }) => {
+    const { data: row } = await publicClient().from("site_pages").select("slug,title,body,updated_at").eq("slug", data.slug).maybeSingle();
+    return row;
+  });

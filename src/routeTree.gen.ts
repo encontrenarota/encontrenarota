@@ -25,7 +25,7 @@ import { Route as AuthenticatedCadastrarRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as CategoriaCategoriaRouteImport } from './routes/categoria.$categoria'
 import { Route as NegocioSlugRouteImport } from './routes/negocio.$slug'
-import { Route as CategoriaCategoriaSubRouteImport } from './routes/categoria.$categoria.$sub'
+import { Route as CategoriaCategoriaSubRouteImport } from './routes/categoria_.$categoria.$sub'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -107,9 +107,9 @@ const NegocioSlugRoute = NegocioSlugRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriaCategoriaSubRoute = CategoriaCategoriaSubRouteImport.update({
-  id: '/$sub',
-  path: '/$sub',
-  getParentRoute: () => CategoriaCategoriaRoute,
+  id: '/categoria_/$categoria/$sub',
+  path: '/categoria/$categoria/$sub',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -126,7 +126,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/cadastrar': typeof AuthenticatedCadastrarRoute
   '/painel': typeof AuthenticatedPainelRoute
-  '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
+  '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
 }
@@ -144,7 +144,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/cadastrar': typeof AuthenticatedCadastrarRoute
   '/painel': typeof AuthenticatedPainelRoute
-  '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
+  '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
 }
@@ -164,9 +164,9 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/cadastrar': typeof AuthenticatedCadastrarRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
-  '/categoria/$categoria': typeof CategoriaCategoriaRouteWithChildren
+  '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$slug': typeof NegocioSlugRoute
-  '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
+  '/categoria_/$categoria/$sub': typeof CategoriaCategoriaSubRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -223,7 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel'
     | '/categoria/$categoria'
     | '/negocio/$slug'
-    | '/categoria/$categoria/$sub'
+    | '/categoria_/$categoria/$sub'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -238,8 +238,9 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermosRoute: typeof TermosRoute
   CidadeCategoriaRoute: typeof CidadeCategoriaRoute
-  CategoriaCategoriaRoute: typeof CategoriaCategoriaRouteWithChildren
+  CategoriaCategoriaRoute: typeof CategoriaCategoriaRoute
   NegocioSlugRoute: typeof NegocioSlugRoute
+  CategoriaCategoriaSubRoute: typeof CategoriaCategoriaSubRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -356,12 +357,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NegocioSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/categoria/$categoria/$sub': {
-      id: '/categoria/$categoria/$sub'
-      path: '/$sub'
+    '/categoria_/$categoria/$sub': {
+      id: '/categoria_/$categoria/$sub'
+      path: '/categoria/$categoria/$sub'
       fullPath: '/categoria/$categoria/$sub'
       preLoaderRoute: typeof CategoriaCategoriaSubRouteImport
-      parentRoute: typeof CategoriaCategoriaRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -381,17 +382,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface CategoriaCategoriaRouteChildren {
-  CategoriaCategoriaSubRoute: typeof CategoriaCategoriaSubRoute
-}
-
-const CategoriaCategoriaRouteChildren: CategoriaCategoriaRouteChildren = {
-  CategoriaCategoriaSubRoute: CategoriaCategoriaSubRoute,
-}
-
-const CategoriaCategoriaRouteWithChildren =
-  CategoriaCategoriaRoute._addFileChildren(CategoriaCategoriaRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -404,8 +394,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermosRoute: TermosRoute,
   CidadeCategoriaRoute: CidadeCategoriaRoute,
-  CategoriaCategoriaRoute: CategoriaCategoriaRouteWithChildren,
+  CategoriaCategoriaRoute: CategoriaCategoriaRoute,
   NegocioSlugRoute: NegocioSlugRoute,
+  CategoriaCategoriaSubRoute: CategoriaCategoriaSubRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

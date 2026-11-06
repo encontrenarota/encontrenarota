@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { CATEGORIES, CITIES, DAYS, PAYMENTS, SUBCATEGORIES } from "@/lib/constants";
+import { CATEGORIES, CITIES, DAYS, PAYMENTS } from "@/lib/constants";
+import { useSubs } from "@/lib/queries";
 import { maskPhone, onlyDigits, type Hours } from "@/lib/business";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -21,7 +22,7 @@ export function toRow(v: BusinessFormValues) {
   const n = (s: string) => (s.trim() ? s.trim() : null);
   const num = (s: string) => (s.trim() && !isNaN(Number(s)) ? Number(s) : null);
   return {
-    name: v.name.trim(), category: v.category, subcategory: v.category === "servicos" ? n(v.subcategory) : null,
+    name: v.name.trim(), category: v.category, subcategory: n(v.subcategory),
     description: n(v.description), city: v.city, address: n(v.address), maps_url: n(v.maps_url), lat: num(v.lat), lng: num(v.lng),
     whatsapp: onlyDigits(v.whatsapp) || null, phone: onlyDigits(v.phone) || null, email: n(v.email), website: n(v.website),
     instagram: n(v.instagram.replace(/^@/, "")), price_range: v.price_range || null, payments: v.payments,
@@ -32,6 +33,7 @@ export function toRow(v: BusinessFormValues) {
 const sel = "h-11 w-full rounded-xl border border-input bg-card px-3";
 
 export function BasicFields({ v, set }: { v: BusinessFormValues; set: (p: Partial<BusinessFormValues>) => void }) {
+  const SUBCATEGORIES = useSubs();
   return (
     <>
       <div><Label htmlFor="b-name">Nome do negócio *</Label><Input id="b-name" className="h-11" value={v.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} required /></div>
@@ -44,7 +46,7 @@ export function BasicFields({ v, set }: { v: BusinessFormValues; set: (p: Partia
       </div>
       {SUBCATEGORIES[v.category] && (
         <div>
-          <Label htmlFor="b-sub">Tipo de serviço</Label>
+          <Label htmlFor="b-sub">Subcategoria</Label>
           <select id="b-sub" className={sel} value={v.subcategory} onChange={(e) => set({ subcategory: e.target.value })}>
             <option value="">Selecione</option>
             {SUBCATEGORIES[v.category].map((s) => <option key={s.slug} value={s.slug}>{s.pt}</option>)}
