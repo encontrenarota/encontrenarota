@@ -4,7 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ListingView, parseListingSearch } from "@/components/ListingView";
 import { getCategory } from "@/lib/constants";
 
-export const Route = createFileRoute("/categoria/$categoria/$sub")({
+export const Route = createFileRoute("/categoria_/$categoria/$sub")({
   validateSearch: parseListingSearch,
   loader: async ({ context, params }) => {
     const cat = getCategory(params.categoria);
