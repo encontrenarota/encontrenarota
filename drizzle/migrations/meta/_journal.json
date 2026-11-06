@@ -15,6 +15,13 @@
       "when": 1793810899694,
       "tag": "0001_admin_transfer_business",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793982487541,
+      "tag": "0002_subcategories_and_site_pages",
+      "breakpoints": true
     }
   ]
 }
