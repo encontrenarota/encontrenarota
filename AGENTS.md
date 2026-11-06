@@ -15,3 +15,4 @@
 - Business field protection (plan, verified, status reset on edits) is enforced by DB trigger, not UI — owners write directly via RLS.
 - Photos bucket is private (workspace blocks public buckets); uploads store a 10-year signed URL in business_photos.url.
 - The first account that signs up becomes admin (DB trigger on signup).
+- Site branding uses independent header/footer settings with admin-only writes and private original uploads; public signed URLs load through the root query with bundled-logo fallbacks. Keep uploaded files intact to preserve transparency, and retain replaced files so cached signed URLs remain valid.

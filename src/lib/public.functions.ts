@@ -76,3 +76,9 @@ export const getSitePage = createServerFn({ method: "GET" })
     const { data: row } = await publicClient().from("site_pages").select("slug,title,body,updated_at").eq("slug", data.slug).maybeSingle();
     return row;
   });
+
+export const getBranding = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient().from("site_branding").select("slot,url");
+  if (error) throw new Error(error.message);
+  return data ?? [];
+});

@@ -9,16 +9,17 @@ import { useAuth } from "@/lib/auth";
 import { Pencil, X } from "lucide-react";
 import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
+import { AdminBranding } from "@/components/AdminBranding";
 import { Edit, Photos, type B } from "./painel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Administração - Encontre na Rota" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Administração - Encontre na Rota" }, { name: "description", content: "Administre os negócios e a identidade do Encontre na Rota." }, { property: "og:title", content: "Administração - Encontre na Rota" }, { property: "og:description", content: "Administração do guia Encontre na Rota." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "senha">("negocios");
+  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "logomarcas" | "senha">("negocios");
   const { data: pending = 0 } = useQuery({
     queryKey: ["me", "admin", "pending"],
     enabled: isAdmin,
@@ -35,6 +36,7 @@ function Page() {
         <Button variant={tab === "interessados" ? "default" : "outline"} onClick={() => setTab("interessados")}>Interessados nos planos</Button>
         <Button variant={tab === "subcategorias" ? "default" : "outline"} onClick={() => setTab("subcategorias")}>Subcategorias</Button>
         <Button variant={tab === "paginas" ? "default" : "outline"} onClick={() => setTab("paginas")}>Termos e Privacidade</Button>
+        <Button variant={tab === "logomarcas" ? "default" : "outline"} onClick={() => setTab("logomarcas")}>Logomarcas</Button>
         <Button variant={tab === "senha" ? "default" : "outline"} onClick={() => setTab("senha")}>Alterar senha</Button>
       </div>
       <div className="mt-6">
@@ -43,6 +45,7 @@ function Page() {
         {tab === "interessados" && <Interests />}
         {tab === "subcategorias" && <AdminSubcategories />}
         {tab === "paginas" && <AdminPages />}
+        {tab === "logomarcas" && <AdminBranding />}
         {tab === "senha" && <ChangePassword />}
       </div>
     </div>
