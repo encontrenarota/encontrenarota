@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { CATEGORIES, CITIES, DAYS, PAYMENTS }
-import { useSubs } from "@/lib/queries"; from "@/lib/constants";
+import { CATEGORIES, CITIES, DAYS, PAYMENTS } from "@/lib/constants";
+import { useSubs } from "@/lib/queries";
 import { maskPhone, onlyDigits, type Hours } from "@/lib/business";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
