@@ -23,7 +23,7 @@ export const CATEGORIES: Category[] = [
   { slug: "pizzas-burgers-lanches", pt: "Pizzas, Burgers e Lanches", en: "Pizza, Burgers & Snacks", icon: "Pizza", tone: 3, intro: "Pizzarias, hamburguerias e lanchonetes da região, muitas com delivery." },
   { slug: "bebidas", pt: "Bebidas", en: "Drinks", icon: "Wine", tone: 5, intro: "Distribuidoras, adegas e entrega de bebidas geladas." },
   { slug: "servicos", pt: "Serviços", en: "Services", icon: "Wrench", tone: 4, intro: "Pedreiros, gesseiros, pintores, eletricistas e outros profissionais da região." },
-  { slug: "comercio", pt: "Comércio em Geral", en: "General Stores", icon: "Store", tone: 6, intro: "Mercadinhos, lojas e comércio local." },
+  { slug: "comercio", pt: "Comércio em Geral", en: "General Stores", icon: "Store", tone: 6, intro: "Padarias, mercadinhos, academias, lojas de roupa, postos e comércio local." },
   { slug: "deposito-de-construcao", pt: "Depósito de Construção", en: "Building Supplies", icon: "Warehouse", tone: 3, intro: "Materiais de construção, ferragens e tintas com entrega na região." },
   { slug: "saloes-e-barbearias", pt: "Salão de Beleza e Barbearias", en: "Beauty & Barbers", icon: "Scissors", tone: 5, intro: "Salões de beleza, barbearias e cuidados pessoais." },
   { slug: "acougues", pt: "Açougues", en: "Butchers", icon: "Beef", tone: 2, intro: "Carnes frescas e açougues da região." },
@@ -31,20 +31,6 @@ export const CATEGORIES: Category[] = [
   { slug: "motoristas", pt: "Motoristas", en: "Drivers", icon: "Car", tone: 6, intro: "Motoristas particulares e mototáxis de confiança." },
 ];
 
-export const SUBCATEGORIES: Record<string, { slug: string; pt: string; en: string }[]> = {
-  servicos: [
-    { slug: "pedreiro", pt: "Pedreiro", en: "Mason" },
-    { slug: "gesseiro", pt: "Gesseiro", en: "Plasterer" },
-    { slug: "pintor", pt: "Pintor", en: "Painter" },
-    { slug: "eletricista", pt: "Eletricista", en: "Electrician" },
-    { slug: "encanador", pt: "Encanador", en: "Plumber" },
-    { slug: "marceneiro", pt: "Marceneiro", en: "Carpenter" },
-    { slug: "diarista", pt: "Diarista", en: "Housekeeper" },
-    { slug: "jardineiro", pt: "Jardineiro", en: "Gardener" },
-    { slug: "ar-condicionado", pt: "Ar-condicionado", en: "Air conditioning" },
-    { slug: "outros", pt: "Outros serviços", en: "Other services" },
-  ],
-};
 
 export const PLANS = [
   { id: "gratuito", name: "Gratuito", price: "R$ 0", photos: 3, features: ["Aparece na lista e na busca", "Até 3 fotos", "Botão de WhatsApp", "Avaliações de clientes"] },
@@ -76,5 +62,3 @@ export const ALL_ROUTE_CITY = "toda-a-rota";
 export const servesCity = (bizCity: string, wanted?: string | null) =>
   !wanted || bizCity === wanted || bizCity === ALL_ROUTE_CITY;
 export const getCity = (slug?: string | null) => CITIES.find((c) => c.slug === slug);
-export const getSub = (cat?: string | null, sub?: string | null) =>
-  (cat ? SUBCATEGORIES[cat] : undefined)?.find((s) => s.slug === sub);

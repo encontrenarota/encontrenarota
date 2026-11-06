@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CATEGORIES, CITIES, SUBCATEGORIES } from "@/lib/constants";
+import { CATEGORIES, CITIES } from "@/lib/constants";
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
@@ -8,10 +8,11 @@ export const Route = createFileRoute("/sitemap.xml")({
         const origin = new URL(request.url).origin;
         const { publicClient } = await import("@/lib/public.functions");
         const { data } = await publicClient().from("businesses").select("slug,updated_at").eq("status", "publicado");
+        const { data: subs } = await publicClient().from("subcategories").select("category,slug");
         const urls: string[] = ["/", "/estabelecimentos", "/mapa", "/planos", "/cadastrar", "/termos", "/privacidade"];
         for (const c of CATEGORIES) {
           urls.push(`/categoria/${c.slug}`);
-          for (const s of SUBCATEGORIES[c.slug] ?? []) urls.push(`/categoria/${c.slug}/${s.slug}`);
+          for (const s of (subs ?? []).filter((x) => x.category === c.slug)) urls.push(`/categoria/${c.slug}/${s.slug}`);
           for (const city of CITIES) urls.push(`/${city.slug}/${c.slug}`);
         }
         const body = [
