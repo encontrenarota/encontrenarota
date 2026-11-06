@@ -334,6 +334,27 @@ export type Database = {
           },
         ]
       }
+      site_branding: {
+        Row: {
+          slot: string
+          storage_path: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          slot: string
+          storage_path: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          slot?: string
+          storage_path?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       site_pages: {
         Row: {
           body: string
