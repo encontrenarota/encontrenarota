@@ -10,6 +10,7 @@ import { Pencil, X } from "lucide-react";
 import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
 import { AdminBranding } from "@/components/AdminBranding";
+import { AdminImport } from "@/components/AdminImport";
 import { Edit, Photos, type B } from "./painel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "logomarcas" | "senha">("negocios");
+  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "logomarcas" | "importar" | "senha">("negocios");
   const { data: pending = 0 } = useQuery({
     queryKey: ["me", "admin", "pending"],
     enabled: isAdmin,
@@ -37,6 +38,7 @@ function Page() {
         <Button variant={tab === "subcategorias" ? "default" : "outline"} onClick={() => setTab("subcategorias")}>Subcategorias</Button>
         <Button variant={tab === "paginas" ? "default" : "outline"} onClick={() => setTab("paginas")}>Termos e Privacidade</Button>
         <Button variant={tab === "logomarcas" ? "default" : "outline"} onClick={() => setTab("logomarcas")}>Logomarcas</Button>
+        <Button variant={tab === "importar" ? "default" : "outline"} onClick={() => setTab("importar")}>Importar CSV</Button>
         <Button variant={tab === "senha" ? "default" : "outline"} onClick={() => setTab("senha")}>Alterar senha</Button>
       </div>
       <div className="mt-6">
@@ -46,6 +48,7 @@ function Page() {
         {tab === "subcategorias" && <AdminSubcategories />}
         {tab === "paginas" && <AdminPages />}
         {tab === "logomarcas" && <AdminBranding />}
+        {tab === "importar" && <AdminImport />}
         {tab === "senha" && <ChangePassword />}
       </div>
     </div>
