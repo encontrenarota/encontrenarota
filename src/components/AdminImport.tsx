@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { useSubs } from "@/lib/queries";
+import { subcategoriesQuery } from "@/lib/queries";
 import { slugify } from "@/lib/business";
 import { buildRows, parseCsv, CSV_TEMPLATE, type ImportRow } from "@/lib/csv-import";
 
 export function AdminImport() {
   const { user } = useAuth();
-  const subs = useSubs();
+  const { data: subs = [] } = useQuery(subcategoriesQuery);
   const qc = useQueryClient();
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [busy, setBusy] = useState(false);
