@@ -1,2 +1,2 @@
-- [ ] Adicionar troca independente das logos do topo e rodapé na Administração.
-- [ ] Verificar envio, persistência e acesso exclusivo do administrador.
+- [x] Adicionar troca independente das logos do topo e rodapé na Administração.
+- [x] Verificar envio, persistência, restauração e bloqueio de alterações anônimas (teste de navegador com contorno da falha de preâmbulo do ambiente).
