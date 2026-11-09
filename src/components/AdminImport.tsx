@@ -38,7 +38,7 @@ export function AdminImport() {
     for (const r of valid) {
       const slug = `${slugify(r.data.name!)}-${Math.random().toString(36).slice(2, 6)}`;
       const { data: b, error } = await supabase.from("businesses")
-        .insert({ ...(r.data as never), slug, owner_id: user.id, status: "publicado" }).select("id").single();
+        .insert({ ...(r.data as Record<string, string | null>), slug, owner_id: user.id, status: "publicado" } as never).select("id").single();
       if (error || !b) continue;
       await supabase.from("businesses").update({ status: "publicado", plan: r.data.plan! }).eq("id", b.id);
       ok++;
