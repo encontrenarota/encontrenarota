@@ -36,11 +36,11 @@ describe("Admin business actions", () => {
   });
   it("deletes only the selected business after explicit confirmation", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Excluir", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Excluir$/ }));
     expect(mocks.remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(mocks.remove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Excluir", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Excluir$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Excluir definitivamente" }));
     await waitFor(() => expect(mocks.single).toHaveBeenCalled());
     expect(mocks.from).toHaveBeenCalledWith("businesses");
