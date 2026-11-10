@@ -11,6 +11,7 @@ import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
 import { AdminBranding } from "@/components/AdminBranding";
 import { AdminImport } from "@/components/AdminImport";
+import { AdminBusinessActions } from "@/components/AdminBusinessActions";
 import { Edit, Photos, type B } from "./painel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -123,6 +124,7 @@ function Businesses() {
                 }}>Repassar para usuário</Button>
                 <Button size="sm" variant="ghost" onClick={() => setReport(report === b.id ? null : b.id)}>Relatório</Button>
                 {b.status === "publicado" && <Button size="sm" variant="ghost" asChild><Link to="/negocio/$slug" params={{ slug: b.slug }}>Ver página</Link></Button>}
+                <AdminBusinessActions business={b} />
               </div>
               {report === b.id && <AdminReport id={b.id} />}
               {editing === b.id && <AdminEditor id={b.id} />}

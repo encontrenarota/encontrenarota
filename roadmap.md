@@ -1,2 +1,3 @@
 - [x] Adicionar troca independente das logos do topo e rodapé na Administração.
+- [x] Adicionar e testar Excluir e Despublicar no painel do administrador.
 - [x] Verificar envio, persistência, restauração e bloqueio de alterações anônimas (teste de navegador com contorno da falha de preâmbulo do ambiente).
