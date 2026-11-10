@@ -13,6 +13,7 @@
 - Fixed catalog data (cities, categories, plans) lives in src/lib/constants.ts; UI strings for PT/EN in src/lib/i18n.tsx — keeps copy separate from components.
 - Public reads go through createServerFn with a publishable client (src/lib/public.functions.ts) so pages SSR with SEO tags.
 - Business field protection (plan, verified, status reset on edits) is enforced by DB trigger, not UI — owners write directly via RLS.
+- Admin removal actions use existing business RLS and cascades; unpublishing returns to pending review so the existing approval flow can restore visibility without new statuses.
 - Photos bucket is private (workspace blocks public buckets); uploads store a 10-year signed URL in business_photos.url.
 - The first account that signs up becomes admin (DB trigger on signup).
 - Site branding uses independent header/footer settings with admin-only writes and private original uploads; public signed URLs load through the root query with bundled-logo fallbacks. Keep uploaded files intact to preserve transparency, and retain replaced files so cached signed URLs remain valid.
