@@ -105,13 +105,7 @@ export function BusinessForm({ initial, onSubmit, saving }: { initial: BusinessF
       </section>
 
       <section className="space-y-4 rounded-2xl bg-card p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Preço e pagamento</h2>
-        <div className="flex gap-2">
-          {["$", "$$", "$$$"].map((p) => (
-            <button type="button" key={p} aria-pressed={v.price_range === p} onClick={() => set({ price_range: v.price_range === p ? "" : p })}
-              className={`h-11 flex-1 rounded-xl border font-semibold ${v.price_range === p ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}>R{p}</button>
-          ))}
-        </div>
+        <h2 className="text-lg font-semibold">Formas de pagamento</h2>
         <div className="flex flex-wrap gap-4">
           {PAYMENTS.map((p) => (
             <label key={p.id} className="flex min-h-11 items-center gap-2">

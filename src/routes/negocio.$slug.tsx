@@ -47,7 +47,6 @@ export const Route = createFileRoute("/negocio/$slug")({
       description: b.description,
       image: img,
       telephone: b.phone ?? b.whatsapp ?? undefined,
-      priceRange: b.price_range ? "R" + b.price_range : undefined,
       address: { "@type": "PostalAddress", streetAddress: b.address, addressLocality: city, addressRegion: "AL", addressCountry: "BR" },
       ...(b.lat && b.lng ? { geo: { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lng } } : {}),
       ...(b.reviewCount ? { aggregateRating: { "@type": "AggregateRating", ratingValue: b.rating.toFixed(1), reviewCount: b.reviewCount } } : {}),
@@ -156,7 +155,6 @@ function Page() {
             <h1 className="mt-3 text-3xl font-bold">{b.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground">
               <span className="inline-flex items-center gap-1"><MapPin className="size-4" />{city?.name}</span>
-              {b.price_range && <span className="font-semibold text-foreground">R{b.price_range}</span>}
               <RatingLabel b={b} />
               {open !== null && (
                 <span className={`inline-flex items-center gap-1 text-sm font-semibold ${open ? "text-success" : "text-destructive"}`}>
