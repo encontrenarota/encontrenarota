@@ -36,6 +36,13 @@
       "when": 1794006454358,
       "tag": "0004_admin_site_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794419818459,
+      "tag": "0005_restrict_review_replies_read",
+      "breakpoints": true
     }
   ]
 }
