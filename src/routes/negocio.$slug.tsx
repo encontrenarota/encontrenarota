@@ -74,6 +74,18 @@ function Page() {
   const city = getCity(b.city);
   const photos = [...b.photos].sort((x, y) => Number(y.is_main) - Number(x.is_main) || x.position - y.position);
   const [active, setActive] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  useEffect(() => {
+    if (!zoom) return;
+    const n = photos.length;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoom(false);
+      if (e.key === "ArrowRight") setActive((a) => (a + 1) % n);
+      if (e.key === "ArrowLeft") setActive((a) => (a - 1 + n) % n);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom, photos.length]);
   const [open, setOpen] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -105,11 +117,25 @@ function Page() {
           <div className="overflow-hidden rounded-2xl bg-card shadow-sm">
             <div className="relative aspect-video bg-muted">
               {photos[active] ? (
-                <img src={photos[active].url} alt={`${b.name} — foto ${active + 1}`} className="absolute inset-0 h-full w-full object-cover" />
+                <button type="button" onClick={() => setZoom(true)} aria-label="Ver foto inteira" className="absolute inset-0 cursor-zoom-in">
+                  <img src={photos[active].url} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" />
+                  <img src={photos[active].url} alt={`${b.name} — foto ${active + 1}`} className="absolute inset-0 h-full w-full object-contain" />
+                </button>
               ) : (
                 <div className="absolute inset-0 grid place-items-center bg-secondary"><CategoryIcon slug={b.category} size="lg" /></div>
               )}
             </div>
+            {zoom && photos[active] && (
+              <div role="dialog" aria-modal="true" aria-label="Galeria de fotos" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/95 p-4" onClick={() => setZoom(false)}>
+                <img src={photos[active].url} alt={`${b.name} — foto ${active + 1}`} className="max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+                <button type="button" onClick={() => setZoom(false)} aria-label="Fechar" className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-background/90 text-xl font-bold text-foreground">✕</button>
+                {photos.length > 1 && (<>
+                  <button type="button" aria-label="Foto anterior" onClick={(e) => { e.stopPropagation(); setActive((active - 1 + photos.length) % photos.length); }} className="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/90 text-2xl text-foreground">‹</button>
+                  <button type="button" aria-label="Próxima foto" onClick={(e) => { e.stopPropagation(); setActive((active + 1) % photos.length); }} className="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/90 text-2xl text-foreground">›</button>
+                  <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-sm font-semibold text-foreground">{active + 1} de {photos.length}</span>
+                </>)}
+              </div>
+            )}
             {photos.length > 1 && (
               <div className="scrollbar-none flex gap-2 overflow-x-auto p-2">
                 {photos.map((p, i) => (

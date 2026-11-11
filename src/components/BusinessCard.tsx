@@ -61,7 +61,7 @@ export function BusinessCard({ b }: { b: Business }) {
           <Button asChild variant="accent" className="flex-1">
             <Link to="/negocio/$slug" params={{ slug: b.slug }}>{t("details")}</Link>
           </Button>
-          {b.whatsapp && (
+          {b.whatsapp && b.verified && (
             <Button asChild variant="whatsapp" aria-label={`WhatsApp de ${b.name}`}>
               <a href={whatsappLink(b.whatsapp, b.name)} target="_blank" rel="noopener noreferrer" onClick={() => logEvent(b.id, "whatsapp")}>
                 <MessageCircle /> <span className="hidden sm:inline">{t("whatsapp")}</span>
