@@ -442,6 +442,7 @@ export type Database = {
         Args: { _business_id: string }
         Returns: boolean
       }
+      is_published_photo_path: { Args: { _path: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"

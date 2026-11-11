@@ -43,6 +43,13 @@
       "when": 1794419818459,
       "tag": "0005_restrict_review_replies_read",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794419902174,
+      "tag": "0006_security_hardening_reviews_photos_interests",
+      "breakpoints": true
     }
   ]
 }
