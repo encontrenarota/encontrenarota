@@ -54,7 +54,6 @@ export function BusinessCard({ b }: { b: Business }) {
         <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{b.description}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1"><MapPin className="size-4" aria-hidden />{city?.name}</span>
-          {b.price_range && <span className="font-medium text-foreground">{"R" + b.price_range}</span>}
         </div>
         <div><RatingLabel b={b} /></div>
         <div className="mt-auto flex gap-2 pt-2">

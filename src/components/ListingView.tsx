@@ -47,7 +47,6 @@ export function ListingView({ search, onChange, title, intro, locked }: Props) {
       if (!servesCity(b.city, search.cidade)) return false;
       if (search.cat && b.category !== search.cat) return false;
       if (search.sub && b.subcategory !== search.sub) return false;
-      if (search.preco && b.price_range !== search.preco) return false;
       if (search.cartao && !b.payments.includes("cartao")) return false;
       if (search.wpp && !b.whatsapp) return false;
       if (search.aberto && isOpenNow(b.hours) !== true) return false;
@@ -92,15 +91,6 @@ export function ListingView({ search, onChange, title, intro, locked }: Props) {
           </select>
         </Field>
       )}
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Faixa de preço</legend>
-        <div className="flex gap-2">
-          {["$", "$$", "$$$"].map((p) => (
-            <button key={p} type="button" aria-pressed={search.preco === p} onClick={() => set({ preco: search.preco === p ? undefined : p })}
-              className={`h-11 flex-1 rounded-xl border text-sm font-semibold ${search.preco === p ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card"}`}>R{p}</button>
-          ))}
-        </div>
-      </fieldset>
       <fieldset className="space-y-1">
         <legend className="mb-1 text-sm font-semibold">Opções</legend>
         {([["aberto", "Aberto agora"], ["cartao", "Aceita cartão"], ["wpp", "Tem WhatsApp"]] as const).map(([k, l]) => (
