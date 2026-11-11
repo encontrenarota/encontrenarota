@@ -74,6 +74,18 @@ function Page() {
   const city = getCity(b.city);
   const photos = [...b.photos].sort((x, y) => Number(y.is_main) - Number(x.is_main) || x.position - y.position);
   const [active, setActive] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  useEffect(() => {
+    if (!zoom) return;
+    const n = photos.length;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoom(false);
+      if (e.key === "ArrowRight") setActive((a) => (a + 1) % n);
+      if (e.key === "ArrowLeft") setActive((a) => (a - 1 + n) % n);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom, photos.length]);
   const [open, setOpen] = useState<boolean | null>(null);
 
   useEffect(() => {
