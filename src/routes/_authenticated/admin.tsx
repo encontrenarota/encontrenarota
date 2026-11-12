@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { CITIES, getCategory, getCity } from "@/lib/constants";
+import { CATEGORIES, CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
 import { Pencil, X } from "lucide-react";
 import { ChangePassword } from "@/components/ChangePassword";
@@ -60,7 +60,7 @@ const sel = "h-11 rounded-xl border border-input bg-card px-3 text-sm";
 
 function Businesses() {
   const qc = useQueryClient();
-  const [f, setF] = useState({ status: "", plan: "", city: "" });
+  const [f, setF] = useState({ status: "", plan: "", city: "", cat: "" });
   const [report, setReport] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const { data = [], isLoading } = useQuery({
@@ -70,6 +70,7 @@ function Businesses() {
       if (f.status) q = q.eq("status", f.status);
       if (f.plan) q = q.eq("plan", f.plan);
       if (f.city) q = q.eq("city", f.city);
+      if (f.cat) q = q.eq("category", f.cat);
       const { data } = await q;
       return data ?? [];
     },
@@ -92,6 +93,9 @@ function Businesses() {
         </select>
         <select aria-label="Cidade" className={sel} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })}>
           <option value="">Todas as cidades</option>{CITIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+        </select>
+        <select aria-label="Categoria" className={sel} value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>
+          <option value="">Todas as categorias</option>{CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.pt}</option>)}
         </select>
       </div>
       {isLoading ? <p className="text-muted-foreground">Carregando...</p> : data.length === 0 ? <p className="rounded-2xl bg-card p-6 text-center text-muted-foreground">Nenhum negócio com esses filtros.</p> : (
