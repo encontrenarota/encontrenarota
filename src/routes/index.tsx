@@ -47,7 +47,7 @@ export function SearchBar({ initialQ = "", initialCity = "" }: { initialQ?: stri
       <label className="sr-only" htmlFor="regiao">Região</label>
       <select id="regiao" value={city} onChange={(e) => setCity(e.target.value)} className="h-11 rounded-xl border border-input bg-muted px-3 text-foreground">
         <option value="">{t("allRegions")}</option>
-        {CITIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+        {CITIES.filter((c) => c.slug !== "toda-a-rota").map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
       </select>
       <Button type="submit" variant="accent">{t("search")}</Button>
     </form>
