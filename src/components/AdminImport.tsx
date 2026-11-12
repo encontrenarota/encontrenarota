@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { subcategoriesQuery } from "@/lib/queries";
 import { slugify } from "@/lib/business";
+import { CATEGORIES, CITIES } from "@/lib/constants";
 import { buildRows, parseCsv, CSV_TEMPLATE, type ImportRow } from "@/lib/csv-import";
 
 export function AdminImport() {
@@ -60,6 +61,16 @@ export function AdminImport() {
           <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       </div>
+      <details className="rounded-xl border p-3 text-sm">
+        <summary className="cursor-pointer font-medium">Ver categorias, subcategorias e cidades aceitas</summary>
+        <ul className="mt-2 space-y-1">
+          {CATEGORIES.map((c) => {
+            const s = (subs as { category: string; name: string }[]).filter((x) => x.category === c.slug);
+            return <li key={c.slug}><strong>{c.pt}</strong>{s.length ? `: ${s.map((x) => x.name).join(", ")}` : ""}</li>;
+          })}
+        </ul>
+        <p className="mt-2 text-muted-foreground">Cidades: {CITIES.map((c) => c.name).join(", ")}. Também aceita nomes comuns como "Depósito de Bebidas", "Pousada", "Restaurante", "Pizzaria", "Barbearia", "Farmácia" ou "Milagres".</p>
+      </details>
       {rows.length > 0 && (
         <>
           <p className="text-sm">{valid.length} de {rows.length} linha(s) prontas para importar.</p>

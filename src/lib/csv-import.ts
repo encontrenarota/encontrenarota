@@ -4,8 +4,36 @@ import { normalize } from "@/lib/business";
 export const CSV_HEADERS = ["nome", "categoria", "subcategoria", "cidade", "endereco", "whatsapp", "telefone", "email", "instagram", "site", "descricao", "plano"] as const;
 
 export const CSV_TEMPLATE =
-  CSV_HEADERS.join(";") +
-  "\nPousada Exemplo;Hotéis e Pousadas;;São Miguel dos Milagres;Rua da Praia, 10;82999999999;;contato@exemplo.com;@pousadaexemplo;;Pousada pé na areia;Gratuito\n";
+  CSV_HEADERS.join(";") + "\n" + [
+    "Pousada Exemplo;Hotéis e Pousadas;;São Miguel dos Milagres;Rua da Praia, 10;82999999999;;contato@exemplo.com;@pousadaexemplo;;Pousada pé na areia;Gratuito",
+    "Depósito de Bebidas Exemplo;Bebidas;;Porto de Pedras;Av. Principal, 200;82988888888;;;;;Bebidas geladas com entrega;Gratuito",
+    "Restaurante Exemplo;Bares e Restaurantes;;Passo de Camaragibe;Rua do Centro, 5;82977777777;;;;;Frutos do mar;Padrão",
+    "Mercadinho Exemplo;Comércio em Geral;Mercadinho;Toda a Rota;;82966666666;;;;;Mercearia do bairro;Gratuito",
+  ].join("\n") + "\n";
+
+// Common names people type in spreadsheets -> category slug
+export const CATEGORY_ALIASES: Record<string, string> = {
+  pousada: "hoteis-e-pousadas", pousadas: "hoteis-e-pousadas", hotel: "hoteis-e-pousadas", hoteis: "hoteis-e-pousadas", hospedagem: "hoteis-e-pousadas",
+  restaurante: "bares-e-restaurantes", restaurantes: "bares-e-restaurantes", bar: "bares-e-restaurantes", bares: "bares-e-restaurantes",
+  passeio: "passeios", passeiosexperiencias: "passeios", receptivo: "receptivos", transfer: "receptivos",
+  pizzaria: "pizzas-burgers-lanches", hamburgueria: "pizzas-burgers-lanches", lanchonete: "pizzas-burgers-lanches", lanches: "pizzas-burgers-lanches",
+  depositodebebidas: "bebidas", distribuidoradebebidas: "bebidas", distribuidora: "bebidas", adega: "bebidas",
+  servico: "servicos", comercio: "comercio", comercioemgeral: "comercio", loja: "comercio",
+  depositodeconstrucao: "deposito-de-construcao", materialdeconstrucao: "deposito-de-construcao", construcao: "deposito-de-construcao",
+  salao: "saloes-e-barbearias", salaodebeleza: "saloes-e-barbearias", barbearia: "saloes-e-barbearias",
+  acougue: "acougues", farmacia: "farmacias", drogaria: "farmacias", motorista: "motoristas", mototaxi: "motoristas", taxi: "motoristas",
+};
+const CITY_ALIASES: Record<string, string> = {
+  milagres: "sao-miguel-dos-milagres", saomiguel: "sao-miguel-dos-milagres", passo: "passo-de-camaragibe", camaragibe: "passo-de-camaragibe",
+  portodepedras: "porto-de-pedras", todas: "toda-a-rota", todasasregioes: "toda-a-rota", todaarota: "toda-a-rota", rota: "toda-a-rota",
+};
+const key = (v: string) => normalize(v).replace(/[^a-z0-9]/g, "");
+export function findCategory(v: string) {
+  return match(CATEGORIES, v, (c) => c.pt) ?? CATEGORIES.find((c) => c.slug === CATEGORY_ALIASES[key(v)] || key(c.pt) === key(v));
+}
+export function findCity(v: string) {
+  return match(CITIES, v, (c) => c.name) ?? CITIES.find((c) => c.slug === CITY_ALIASES[key(v)] || key(c.name) === key(v));
+}
 
 export function parseCsv(text: string): string[][] {
   const t = text.replace(/^\uFEFF/, "");
@@ -54,9 +82,9 @@ export function buildRows(table: string[][], subs: { category: string; slug: str
     const errors: string[] = [];
     const name = get(r, "nome");
     if (!name) errors.push("Nome vazio");
-    const cat = match(CATEGORIES, get(r, "categoria"), (c) => c.pt);
+    const cat = findCategory(get(r, "categoria"));
     if (!cat) errors.push("Categoria inválida");
-    const city = match(CITIES, get(r, "cidade"), (c) => c.name);
+    const city = findCity(get(r, "cidade"));
     if (!city) errors.push("Cidade inválida");
     let sub: string | null = null;
     const subRaw = get(r, "subcategoria");
