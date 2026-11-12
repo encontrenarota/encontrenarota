@@ -24,7 +24,7 @@ const DICT = {
   businessActionFailed: { pt: "Não foi possível concluir a ação. Tente novamente.", en: "Could not complete the action. Please try again." },
   search: { pt: "Buscar", en: "Search" },
   searchPh: { pt: "O que você procura?", en: "What are you looking for?" },
-  allRegions: { pt: "Todas as regiões", en: "All regions" },
+  allRegions: { pt: "Toda a Rota", en: "Whole Route" },
   details: { pt: "Ver detalhes", en: "View details" },
   whatsapp: { pt: "WhatsApp", en: "WhatsApp" },
   new: { pt: "Novo na rota", en: "New on the route" },

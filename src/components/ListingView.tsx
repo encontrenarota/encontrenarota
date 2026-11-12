@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { SlidersHorizontal, SearchX } from "lucide-react";
 import { businessesQuery, useSubs, findSub } from "@/lib/queries";
 import { isOpenNow, searchMatches, normalize } from "@/lib/business";
-import { CATEGORIES, CITIES, getCategory, servesCity } from "@/lib/constants";
+import { ALL_ROUTE_CITY, CATEGORIES, CITIES, getCategory, servesCity } from "@/lib/constants";
 import { BusinessCard } from "./BusinessCard";
 import { CategoryIcon } from "./CategoryIcon";
 import { Button } from "./ui/button";
@@ -70,8 +70,8 @@ export function ListingView({ search, onChange, title, intro, locked }: Props) {
       {!locked?.cidade && (
         <Field label="Região" id="f-cidade">
           <select id="f-cidade" value={search.cidade ?? ""} onChange={(e) => set({ cidade: e.target.value || undefined })} className="h-11 w-full rounded-xl border border-input bg-card px-3">
-            <option value="">Todas as regiões</option>
-            {CITIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+            <option value="">Toda a Rota</option>
+            {CITIES.filter((c) => c.slug !== ALL_ROUTE_CITY).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>
         </Field>
       )}
