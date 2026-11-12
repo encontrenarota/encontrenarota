@@ -17,3 +17,10 @@ describe("importação CSV", () => {
     expect(rows[1].errors).toContain("Categoria inválida");
   });
 });
+
+import { findCategory, findCity } from "@/lib/csv-import";
+describe("aliases", () => {
+  it("maps Depósito de Bebidas to bebidas", () => expect(findCategory("Depósito de Bebidas")?.slug).toBe("bebidas"));
+  it("maps Pousada to hoteis-e-pousadas", () => expect(findCategory("pousada")?.slug).toBe("hoteis-e-pousadas"));
+  it("maps Milagres city", () => expect(findCity("Milagres")?.slug).toBe("sao-miguel-dos-milagres"));
+});
