@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "logomarcas" | "importar" | "senha">("visao");
+  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "planos" | "usuarios" | "subcategorias" | "paginas" | "logomarcas" | "importar" | "senha">("visao");
   const { data: stats } = useQuery({
     queryKey: ["me", "admin", "overview"],
     enabled: isAdmin,
@@ -39,7 +39,8 @@ function Page() {
   if (loading) return <p className="p-10 text-muted-foreground">Carregando...</p>;
   if (!isAdmin) return <div className="mx-auto max-w-md px-4 py-16 text-center"><h1 className="text-2xl font-bold">Acesso restrito</h1><p className="mt-2 text-muted-foreground">Esta área é só para administradores.</p></div>;
   const groups = [
-    { title: "Operação", items: [{ id: "visao", label: "Visão geral", icon: BarChart3, count: undefined }, { id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
+    { title: "Operação", items: [{ id: "visao", label: "Visão geral", icon: BarChart3, count: undefined }, { id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "usuarios", label: "Usuários", icon: Users, count: undefined }] },
+    { title: "Negócios", items: [{ id: "planos", label: "Planos e comercial", icon: TrendingUp, count: undefined }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
     { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }] },
     { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus, count: undefined }, { id: "senha", label: "Segurança", icon: KeyRound, count: undefined }] },
   ] as const;
@@ -67,7 +68,7 @@ function Page() {
       </section>
       <section className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><h2 className="text-xl font-semibold">{groups.flatMap((g) => g.items).find((item) => item.id === tab)?.label}</h2>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
-        {tab === "visao" && <AdminOverview />}{tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
+        {tab === "visao" && <AdminOverview />}{tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "planos" && <AdminPlans />}{tab === "usuarios" && <AdminUsers />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
       </section>
     </div>
   );
@@ -284,6 +285,75 @@ function Reports() {
       ))}
     </ul>
   );
+}
+
+
+function AdminPlans() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["me", "admin", "commercial"],
+    queryFn: async () => {
+      const [businesses, leads] = await Promise.all([
+        supabase.from("businesses").select("id,name,plan,status,created_at"),
+        supabase.from("plan_interests").select("*").order("created_at", { ascending: false }),
+      ]);
+      if (businesses.error) throw businesses.error;
+      if (leads.error) throw leads.error;
+      return { businesses: businesses.data ?? [], leads: leads.data ?? [] };
+    },
+  });
+  if (isLoading) return <p className="text-muted-foreground">Carregando dados comerciais...</p>;
+  const businesses = data?.businesses ?? [];
+  const leads = data?.leads ?? [];
+  const plans = [{ id: "gratuito", name: "Gratuito" }, { id: "destaque", name: "Padrão" }, { id: "premium", name: "Destaque" }];
+  return <div className="space-y-5">
+    <div className="grid gap-3 sm:grid-cols-3">
+      {plans.map((p) => <div key={p.id} className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Plano {p.name}</p><p className="mt-1 text-3xl font-bold tabular-nums">{businesses.filter((b) => b.plan === p.id).length}</p><p className="text-xs text-muted-foreground">Estabelecimentos cadastrados</p></div>)}
+    </div>
+    <div className="rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Interesse comercial</h3><p className="text-sm text-muted-foreground">Solicitações recebidas para os planos pagos.</p></div><span className="text-2xl font-bold tabular-nums">{leads.length}</span></div>
+      {leads.length ? <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Plano</th><th className="p-2">Interessados</th><th className="p-2">Último contato</th></tr></thead><tbody>{plans.filter((p) => p.id !== "gratuito").map((p) => { const items = leads.filter((l) => l.plan === p.id); return <tr key={p.id} className="border-b last:border-0"><td className="p-2">{p.name}</td><td className="p-2 tabular-nums">{items.length}</td><td className="p-2">{items[0] ? new Date(items[0].created_at).toLocaleDateString("pt-BR") : "—"}</td></tr>; })}</tbody></table></div> : <p className="mt-3 text-sm text-muted-foreground">Ainda não há interessados registrados.</p>}
+    </div>
+    <div className="rounded-2xl border border-amber-300/60 bg-card p-4"><h3 className="font-semibold">Financeiro ainda não integrado</h3><p className="mt-1 text-sm text-muted-foreground">Os planos pagos aparecem no site como “Em breve”. O sistema atual não registra cobranças, pagamentos, assinaturas ativas, vencimentos ou faturamento. Por isso, esta tela mostra a distribuição dos planos e a procura comercial, sem estimar receita.</p></div>
+  </div>;
+}
+
+function AdminUsers() {
+  const [search, setSearch] = useState("");
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["me", "admin", "users"],
+    queryFn: async () => {
+      const [businesses, roles] = await Promise.all([
+        supabase.from("businesses").select("id,name,owner_id,status,city,plan").not("owner_id", "is", null).order("name"),
+        supabase.from("user_roles").select("user_id,role"),
+      ]);
+      if (businesses.error) throw businesses.error;
+      if (roles.error) throw roles.error;
+      const grouped = new Map<string, { userId: string; businesses: typeof businesses.data; role: string }>();
+      for (const role of roles.data ?? []) grouped.set(role.user_id, { userId: role.user_id, businesses: [], role: role.role });
+      for (const business of businesses.data ?? []) {
+        if (!business.owner_id) continue;
+        const item = grouped.get(business.owner_id) ?? { userId: business.owner_id, businesses: [], role: "user" };
+        item.businesses.push(business);
+        grouped.set(business.owner_id, item);
+      }
+      return Array.from(grouped.values()).sort((a, b) => b.businesses.length - a.businesses.length);
+    },
+  });
+  const rows = (data ?? []).filter((u) => [u.userId, ...u.businesses.map((b) => b.name)].some((v) => v.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
+  if (isLoading) return <p className="text-muted-foreground">Carregando contas...</p>;
+  if (error) return <p className="rounded-xl border bg-card p-4 text-sm text-destructive">Não foi possível carregar as contas. Verifique as permissões de leitura das tabelas administrativas.</p>;
+  return <div className="space-y-4">
+    <div className="rounded-2xl border bg-card p-3"><input aria-label="Buscar usuário" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" placeholder="Buscar por ID da conta ou nome do estabelecimento..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+    <p className="text-sm text-muted-foreground">{rows.length} conta(s) listada(s). A listagem inclui responsáveis por estabelecimentos e contas com papel administrativo.</p>
+    {rows.length ? <ul className="space-y-3">{rows.map((u) => <li key={u.userId} className="rounded-2xl border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{u.role === "admin" ? "Administrador" : "Conta de usuário"}</p><p className="break-all font-mono text-xs text-muted-foreground">{u.userId}</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs">{u.businesses.length} estabelecimento(s)</span></div>
+      {u.businesses.length ? <div className="mt-3 space-y-2">{u.businesses.map((b) => <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"><span>{b.name} · {b.city} · {b.status}</span><Button size="sm" variant="outline" onClick={() => { const email = prompt("E-mail da conta que receberá este estabelecimento (precisa já ter cadastro):"); if (!email?.trim()) return; void (async () => { const { data: result, error: rpcError } = await supabase.rpc("admin_transfer_business", { _business_id: b.id, _email: email.trim() }); if (rpcError) return toast.error("Não foi possível transferir o estabelecimento."); if (result === "not_found") return toast.error("Nenhuma conta encontrada com esse e-mail."); toast.success("Estabelecimento transferido."); qcInvalidate(); })(); }}>Transferir estabelecimento</Button></div>)}</div> : <p className="mt-2 text-sm text-muted-foreground">Conta administrativa sem estabelecimento vinculado.</p>}
+    </li>)}</ul> : <p className="rounded-2xl bg-card p-6 text-center text-muted-foreground">Nenhuma conta encontrada.</p>}
+    <p className="text-xs text-muted-foreground">Limitação atual: o banco não disponibiliza e-mails/perfis de usuários nem um campo de bloqueio. Para proteger as contas, esta tela não permite bloquear ou excluir usuários; apenas relaciona responsáveis e oferece transferência de estabelecimentos pela função administrativa existente.</p>
+  </div>;
+}
+
+function qcInvalidate() {
+  // Invalidation is handled by the next query refresh.
 }
 
 function Interests() {
