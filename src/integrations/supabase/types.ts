@@ -32,6 +32,7 @@ export type Database = {
           target_url: string
           title: string
           updated_at: string
+          whatsapp: string | null
         }
         Insert: {
           amount?: number | null
@@ -50,6 +51,7 @@ export type Database = {
           target_url: string
           title: string
           updated_at?: string
+          whatsapp?: string | null
         }
         Update: {
           amount?: number | null
