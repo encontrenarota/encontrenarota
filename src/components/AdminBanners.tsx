@@ -1,0 +1,242 @@
+import { useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import { Button } from "@/components/ui/button";
+import { CalendarDays, CheckCircle2, ImagePlus, Pencil, Pause, Play, Plus, Trash2, Upload, X } from "lucide-react";
+
+type Banner = Tables<"commercial_banners">;
+type BannerForm = {
+  title: string;
+  description: string;
+  category: string;
+  target_url: string;
+  position: string;
+  starts_at: string;
+  expires_at: string;
+  amount: string;
+  image_url: string;
+  storage_path: string | null;
+};
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const datePlus30 = () => {
+  const date = new Date();
+  date.setDate(date.getDate() + 30);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+const emptyForm = (): BannerForm => ({
+  title: "", description: "", category: "hospedagem", target_url: "/planos",
+  position: "1", starts_at: today(), expires_at: datePlus30(), amount: "",
+  image_url: "", storage_path: null,
+});
+const field = "h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const label = "mb-1.5 block text-sm font-medium";
+
+function validTarget(value: string) {
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function statusText(banner: Banner) {
+  if (banner.status === "active" && banner.expires_at < today()) return "Vencido";
+  return ({ pending: "Aguardando pagamento", active: "Publicado", paused: "Pausado", expired: "Vencido" } as Record<string, string>)[banner.status] ?? banner.status;
+}
+
+export function AdminBanners() {
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [form, setForm] = useState<BannerForm>(emptyForm);
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const { data = [], isLoading, error } = useQuery({
+    queryKey: ["me", "admin", "commercial-banners"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("commercial_banners").select("*").order("position").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const reset = () => {
+    setEditing(null);
+    setForm(emptyForm());
+    setFile(null);
+    setShowForm(false);
+  };
+  const startNew = () => {
+    setEditing(null);
+    setForm({ ...emptyForm(), position: String(Math.max(0, ...data.map((b) => b.position)) + 1) });
+    setFile(null);
+    setShowForm(true);
+  };
+  const startEdit = (banner: Banner) => {
+    setEditing(banner.id);
+    setForm({
+      title: banner.title, description: banner.description ?? "", category: banner.category,
+      target_url: banner.target_url, position: String(banner.position),
+      starts_at: banner.starts_at, expires_at: banner.expires_at,
+      amount: banner.amount === null ? "" : String(banner.amount),
+      image_url: banner.image_url, storage_path: banner.storage_path,
+    });
+    setFile(null);
+    setShowForm(true);
+  };
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!form.title.trim()) return toast.error("Informe o título do banner.");
+    if (!validTarget(form.target_url.trim())) return toast.error("Informe um link válido (https:// ou um caminho interno iniciado por /).");
+    if (!form.starts_at || !form.expires_at || form.expires_at < form.starts_at) return toast.error("A data final precisa ser igual ou posterior à data inicial.");
+    const position = Number(form.position);
+    if (!Number.isInteger(position) || position < 1 || position > 99) return toast.error("A posição deve ser um número entre 1 e 99.");
+    if (form.amount && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) return toast.error("Informe um valor de publicidade válido.");
+    if (!file && !form.image_url) return toast.error("Selecione uma imagem para o banner.");
+    if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) return toast.error("Use imagem JPG, PNG ou WebP de até 5 MB.");
+
+    setSaving(true);
+    let uploadedPath: string | null = null;
+    try {
+      let imageUrl = form.image_url;
+      let storagePath = form.storage_path;
+      if (file) {
+        const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+        uploadedPath = `${crypto.randomUUID()}.${extension}`;
+        const bucket = supabase.storage.from("commercial-banners");
+        const upload = await bucket.upload(uploadedPath, file, { contentType: file.type, upsert: false });
+        if (upload.error) throw upload.error;
+        const publicResult = bucket.getPublicUrl(uploadedPath);
+        imageUrl = publicResult.data.publicUrl;
+        storagePath = uploadedPath;
+      }
+      const payload = {
+        title: form.title.trim(), description: form.description.trim() || null,
+        category: form.category, target_url: form.target_url.trim(), position,
+        starts_at: form.starts_at, expires_at: form.expires_at,
+        amount: form.amount ? Number(form.amount) : null,
+        image_url: imageUrl, storage_path: storagePath, updated_at: new Date().toISOString(),
+      };
+      const result = editing
+        ? await supabase.from("commercial_banners").update(payload satisfies TablesUpdate<"commercial_banners">).eq("id", editing)
+        : await supabase.from("commercial_banners").insert({ ...payload, status: "pending", is_demo: false } satisfies TablesInsert<"commercial_banners">);
+      if (result.error) throw result.error;
+      if (file && form.storage_path) await supabase.storage.from("commercial-banners").remove([form.storage_path]);
+      await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
+      await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
+      toast.success(editing ? "Banner atualizado." : "Banner cadastrado. Confirme o pagamento para publicá-lo.");
+      reset();
+    } catch (error) {
+      if (uploadedPath) await supabase.storage.from("commercial-banners").remove([uploadedPath]);
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar o banner. Confira se a migração do banco já foi aplicada.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateStatus = async (banner: Banner, status: "active" | "paused") => {
+    if (status === "active" && (!banner.paid_at || banner.expires_at < today())) {
+      return toast.error("Para publicar, confirme o pagamento e informe um novo vencimento.");
+    }
+    const { error } = await supabase.from("commercial_banners").update({ status, updated_at: new Date().toISOString() }).eq("id", banner.id);
+    if (error) return toast.error("Não foi possível alterar a situação.");
+    toast.success(status === "active" ? "Banner publicado." : "Banner pausado.");
+    await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
+    await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
+  };
+
+  const confirmPayment = async (banner: Banner) => {
+    if (banner.expires_at < today()) return toast.error("Edite o banner e informe um novo vencimento antes de confirmar a renovação.");
+    const { error } = await supabase.from("commercial_banners").update({
+      paid_at: new Date().toISOString(), status: "active", updated_at: new Date().toISOString(),
+    }).eq("id", banner.id);
+    if (error) return toast.error("Não foi possível confirmar o pagamento.");
+    toast.success("Pagamento confirmado e banner publicado.");
+    await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
+    await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
+  };
+
+  const remove = async (banner: Banner) => {
+    if (!confirm("Excluir este banner? Essa ação não poderá ser desfeita.")) return;
+    const { error } = await supabase.from("commercial_banners").delete().eq("id", banner.id);
+    if (error) return toast.error("Não foi possível excluir o banner.");
+    if (banner.storage_path) await supabase.storage.from("commercial-banners").remove([banner.storage_path]);
+    toast.success("Banner excluído.");
+    await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
+    await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0"><h3 className="font-semibold">Publicidade na página inicial</h3><p className="mt-1 text-sm text-muted-foreground">Cadastre banners, organize a ordem e controle pagamento e vencimento. A publicação depende da sua confirmação manual.</p></div>
+        <Button onClick={startNew} className="w-full shrink-0 sm:w-auto"><Plus className="mr-2 h-4 w-4" /> Adicionar banner</Button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={save} className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{editing ? "Editar banner" : "Novo banner comercial"}</h3><Button type="button" variant="ghost" size="icon" onClick={reset} aria-label="Fechar formulário"><X className="h-4 w-4" /></Button></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="sm:col-span-2"><span className={label}>Título do anúncio *</span><input className={field} maxLength={90} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex.: Sua hospedagem em destaque" /></label>
+            <label className="sm:col-span-2"><span className={label}>Texto curto</span><textarea className="min-h-20 w-full rounded-xl border border-input bg-background p-3 text-sm" maxLength={180} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Uma frase para acompanhar a imagem." /></label>
+            <label><span className={label}>Categoria *</span><select className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="hospedagem">Hotéis e pousadas</option><option value="imoveis">Imóveis à venda</option><option value="temporada">Casas de temporada</option><option value="outros">Outras oportunidades</option></select></label>
+            <label><span className={label}>Link de destino *</span><input className={field} required value={form.target_url} onChange={(e) => setForm({ ...form, target_url: e.target.value })} placeholder="https://... ou /caminho-interno" /><span className="mt-1 block text-xs text-muted-foreground">Pode ser uma página do site, imóvel, estabelecimento ou WhatsApp.</span></label>
+            <label><span className={label}>Posição no carrossel *</span><input className={field} type="number" min="1" max="99" required value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></label>
+            <label><span className={label}>Valor combinado (R$)</span><input className={field} type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Ex.: 150,00" /></label>
+            <label><span className={label}>Início da veiculação *</span><input className={field} type="date" required value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
+            <label><span className={label}>Vencimento *</span><input className={field} type="date" min={form.starts_at} required value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} /></label>
+            <div className="sm:col-span-2 space-y-2">
+              <span className={label}>Imagem do banner * (JPG, PNG ou WebP · até 5 MB)</span>
+              {form.image_url && <img src={form.image_url} alt="Prévia do banner" className="h-28 w-full rounded-xl object-cover sm:h-36" />}
+              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/30 px-3 py-3 text-center text-sm hover:bg-muted/60">
+                <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem" : "Selecionar imagem"}
+                <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              </label>
+              <p className="text-xs text-muted-foreground">Prefira imagem horizontal. O site ajusta o recorte para o formato compacto do banner.</p>
+            </div>
+          </div>
+          <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" onClick={reset}>Cancelar</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar banner"}</Button>
+          </div>
+          {!editing && <p className="text-xs text-muted-foreground">O novo banner ficará aguardando pagamento e não aparecerá no site até você confirmar o recebimento.</p>}
+        </form>
+      )}
+
+      {isLoading ? <p className="py-6 text-center text-sm text-muted-foreground">Carregando banners...</p> : error ? <p className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">Não foi possível carregar os banners. Verifique se a migração 0008 foi aplicada no Supabase.</p> : data.length === 0 ? <div className="rounded-2xl border bg-card p-6 text-center text-sm text-muted-foreground">Nenhum banner cadastrado. Use “Adicionar banner” para criar o primeiro.</div> : (
+        <div className="grid gap-3">
+          {data.map((banner) => (
+            <article key={banner.id} className="overflow-hidden rounded-2xl border bg-card">
+              <div className="grid min-w-0 sm:grid-cols-[190px_1fr]">
+                <img src={banner.image_url} alt={banner.title} className="h-32 w-full object-cover sm:h-full sm:min-h-40" loading="lazy" />
+                <div className="min-w-0 space-y-3 p-3 sm:p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">#{banner.position} · {banner.category}</span>{banner.is_demo && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">Exemplo</span>}</div><h4 className="mt-1 break-words font-semibold">{banner.title}</h4>{banner.description && <p className="mt-1 text-sm text-muted-foreground">{banner.description}</p>}</div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${banner.status === "active" && banner.expires_at >= today() ? "bg-emerald-100 text-emerald-800" : banner.status === "paused" ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground"}`}>{statusText(banner)}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
+                    <span><CalendarDays className="mr-1 inline h-3.5 w-3.5" /> Início: {new Date(banner.starts_at + "T12:00:00").toLocaleDateString("pt-BR")}</span>
+                    <span><CalendarDays className="mr-1 inline h-3.5 w-3.5" /> Vence: {new Date(banner.expires_at + "T12:00:00").toLocaleDateString("pt-BR")}</span>
+                    <span>Valor: {banner.amount === null ? "Não informado" : Number(banner.amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
+                    <span>Pagamento: {banner.paid_at ? new Date(banner.paid_at).toLocaleDateString("pt-BR") : "Não confirmado"}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2 border-t pt-3">
+                    <Button size="sm" variant="outline" onClick={() => startEdit(banner)}><Pencil className="mr-1 h-3.5 w-3.5" /> Editar</Button>
+                    {banner.status === "active" && banner.expires_at >= today() ? <Button size="sm" variant="outline" onClick={() => updateStatus(banner, "paused")}><Pause className="mr-1 h-3.5 w-3.5" /> Pausar</Button> : banner.status === "paused" && banner.paid_at && banner.expires_at >= today() ? <Button size="sm" variant="outline" onClick={() => updateStatus(banner, "active")}><Play className="mr-1 h-3.5 w-3.5" /> Reativar</Button> : <Button size="sm" variant="accent" onClick={() => confirmPayment(banner)}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> {banner.paid_at ? "Confirmar renovação" : "Confirmar pagamento"}</Button>}
+                    <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => remove(banner)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Excluir</Button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">Apenas banners com pagamento confirmado, status publicado e dentro do período contratado aparecem no carrossel da página inicial. O vencimento é conferido na exibição e também por rotina diária do banco.</p>
+    </div>
+  );
+}
