@@ -11,12 +11,12 @@ export const Route = createFileRoute("/$cidade/$categoria")({
     const cat = getCategory(params.categoria);
     if (!city || !cat) throw notFound();
     await context.queryClient.ensureQueryData(businessesQuery);
-    return { city: city.name, cat: cat.pt };
+    return { city: city.name, cat: cat.pt, citySlug: city.slug, categorySlug: cat.slug };
   },
   head: ({ loaderData }) => {
     const t = loaderData ? `${loaderData.cat} em ${loaderData.city} - Encontre na Rota` : "Encontre na Rota";
     const d = loaderData ? `Os melhores ${loaderData.cat.toLowerCase()} de ${loaderData.city}, Alagoas. Veja fotos, horários e fale pelo WhatsApp.` : "Guia da Rota dos Milagres.";
-    return { meta: [{ title: t }, { name: "description", content: d }, { property: "og:title", content: t }, { property: "og:description", content: d }] };
+    return { meta: [{ title: t }, { name: "description", content: d }, { property: "og:title", content: t }, { property: "og:description", content: d }], links: loaderData ? [{ rel: "canonical", href: `/${loaderData.citySlug}/${loaderData.categorySlug}` }] : [] };
   },
   component: Page,
 });
