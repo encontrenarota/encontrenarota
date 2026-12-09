@@ -76,7 +76,15 @@ export function BusinessForm({ initial, onSubmit, saving }: { initial: BusinessF
     h[id] = { ...(h[id] ?? {}), ...patch };
     set({ hours: h as Hours });
   };
-  const day = (id: string) => ((v.hours as Record<string, { open?: string; close?: string; closed?: boolean; allDay?: boolean }>)[id] ?? v.hours.all ?? {});
+  const day = (id: string) => ((v.hours as Record<string, { open?: string; close?: string; closed?: boolean; allDay?: boolean; periods?: { open: string; close: string }[] }>)[id] ?? v.hours.all ?? {});
+  const periodsFor = (h: ReturnType<typeof day>) => h.periods ?? (h.open && h.close ? [{ open: h.open, close: h.close }] : [{ open: "", close: "" }]);
+  const setPeriods = (id: string, periods: { open: string; close: string }[]) => setDay(id, { periods, open: undefined, close: undefined, closed: false, allDay: false });
+  const copyDayToAll = (sourceId: string) => {
+    const source = day(sourceId);
+    const next: Record<string, object> = {};
+    for (const d of DAYS) next[d.id] = { ...source, periods: source.periods ? source.periods.map((p) => ({ ...p })) : undefined };
+    set({ hours: next as Hours });
+  };
   const submit = (e: FormEvent) => { e.preventDefault(); onSubmit(v); };
 
   return (
@@ -116,22 +124,37 @@ export function BusinessForm({ initial, onSubmit, saving }: { initial: BusinessF
         </div>
       </section>
 
-      <section className="space-y-2 rounded-2xl bg-card p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">Horário de funcionamento</h2>
+      <section className="space-y-3 rounded-2xl bg-card p-5 shadow-sm">
+        <div>
+          <h2 className="text-lg font-semibold">Horário de funcionamento</h2>
+          <p className="text-sm text-muted-foreground">Adicione mais de um período por dia. Ideal para intervalos de almoço e pausas.</p>
+        </div>
         {[...DAYS.slice(1), DAYS[0]].map((d) => {
           const h = day(d.id);
+          const periods = periodsFor(h);
           return (
-            <div key={d.id} className="grid grid-cols-[90px_1fr] items-center gap-2 border-b py-2 last:border-0 sm:grid-cols-[110px_auto_auto_1fr]">
-              <span className="font-medium">{d.pt}</span>
-              <div className="flex flex-wrap gap-3 text-sm">
-                <label className="flex min-h-11 items-center gap-1.5"><input type="checkbox" className="size-5" checked={!!h.closed} onChange={(e) => setDay(d.id, { closed: e.target.checked, allDay: false })} />Fechado</label>
-                <label className="flex min-h-11 items-center gap-1.5"><input type="checkbox" className="size-5" checked={!!h.allDay} onChange={(e) => setDay(d.id, { allDay: e.target.checked, closed: false })} />24 horas</label>
+            <div key={d.id} className="space-y-2 border-b pb-3 last:border-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{d.pt}</span>
+                <div className="flex flex-wrap gap-3 text-sm">
+                  <label className="flex min-h-10 items-center gap-1.5"><input type="checkbox" className="size-5" checked={!!h.closed} onChange={(e) => setDay(d.id, { closed: e.target.checked, allDay: false, periods: [] })} />Fechado</label>
+                  <label className="flex min-h-10 items-center gap-1.5"><input type="checkbox" className="size-5" checked={!!h.allDay} onChange={(e) => setDay(d.id, { allDay: e.target.checked, closed: false, periods: [] })} />24 horas</label>
+                </div>
               </div>
               {!h.closed && !h.allDay && (
-                <div className="col-span-2 flex items-center gap-2 sm:col-span-2">
-                  <Input type="time" aria-label={`${d.pt} abre`} className="h-11 w-32" value={h.open ?? ""} onChange={(e) => setDay(d.id, { open: e.target.value })} />
-                  <span>até</span>
-                  <Input type="time" aria-label={`${d.pt} fecha`} className="h-11 w-32" value={h.close ?? ""} onChange={(e) => setDay(d.id, { close: e.target.value })} />
+                <div className="space-y-2">
+                  {periods.map((period, index) => (
+                    <div key={index} className="flex flex-wrap items-center gap-2">
+                      <Input type="time" aria-label={`${d.pt}, início do período ${index + 1}`} className="h-11 w-32" value={period.open} onChange={(e) => setPeriods(d.id, periods.map((p, i) => i === index ? { ...p, open: e.target.value } : p))} />
+                      <span className="text-sm text-muted-foreground">até</span>
+                      <Input type="time" aria-label={`${d.pt}, fim do período ${index + 1}`} className="h-11 w-32" value={period.close} onChange={(e) => setPeriods(d.id, periods.map((p, i) => i === index ? { ...p, close: e.target.value } : p))} />
+                      {periods.length > 1 && <Button type="button" variant="ghost" size="sm" onClick={() => setPeriods(d.id, periods.filter((_, i) => i !== index))}>Remover</Button>}
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setPeriods(d.id, [...periods, { open: "", close: "" }])}>+ Adicionar período</Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => copyDayToAll(d.id)}>Copiar para todos os dias</Button>
+                  </div>
                 </div>
               )}
             </div>
