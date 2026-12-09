@@ -119,7 +119,7 @@ function CommercialBannerCarousel() {
         <h2 className="text-sm font-semibold text-muted-foreground sm:text-base">Destaques comerciais</h2>
         <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Publicidade</span>
       </div>
-      <div className="relative isolate h-[112px] overflow-hidden rounded-xl bg-primary shadow-sm sm:h-[148px] sm:rounded-2xl">
+      <div className="relative isolate h-[120px] overflow-hidden rounded-xl bg-primary shadow-sm sm:h-[150px] sm:rounded-2xl">
         <img key={banner.image} src={banner.image} alt={banner.alt} className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/80 via-black/55 to-black/10" />
         <a href={banner.href} aria-label={banner.title + ". Abrir anúncio."} className="absolute inset-0 z-0" />
