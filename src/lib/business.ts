@@ -92,7 +92,7 @@ export function isOpenNow(hours: Hours, now = new Date()): boolean | null {
   // Considera períodos que atravessam a meia-noite, inclusive se hoje estiver fechado.
   const prevOvernight = periodsForDay(prev).some((p) => {
     const o = toM(p.open), close = toM(p.close);
-    return close <= o && minsNow < close;
+    return close < o && minsNow < close;
   });
   if (prevOvernight) return true;
   if (!h) return null;
