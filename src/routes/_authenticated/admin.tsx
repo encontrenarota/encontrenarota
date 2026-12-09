@@ -301,15 +301,29 @@ function AdminPlans() {
   const { data, isLoading } = useQuery({
     queryKey: ["me", "admin", "commercial"],
     queryFn: async () => {
-      const [businesses, leads, subscriptions] = await Promise.all([
-        supabase.from("businesses").select("id,name,plan,status,whatsapp,city,created_at").order("name"),
+      // A listagem de anúncios é a fonte principal e não depende da tabela de pagamentos.
+      const allBusinesses: any[] = [];
+      const pageSize = 1000;
+      for (let from = 0; ; from += pageSize) {
+        const { data: page, error } = await supabase
+          .from("businesses")
+          .select("id,name,plan,status,whatsapp,city,created_at")
+          .order("name")
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        allBusinesses.push(...(page ?? []));
+        if (!page || page.length < pageSize) break;
+      }
+      // Se as tabelas comerciais ainda não existirem, não esconda os anúncios.
+      const [leadsResult, subscriptionsResult] = await Promise.all([
         supabase.from("plan_interests").select("*").order("created_at", { ascending: false }),
         supabase.from("business_plan_subscriptions").select("*").order("created_at", { ascending: false }),
       ]);
-      if (businesses.error) throw businesses.error;
-      if (leads.error) throw leads.error;
-      if (subscriptions.error) throw subscriptions.error;
-      return { businesses: businesses.data ?? [], leads: leads.data ?? [], subscriptions: subscriptions.data ?? [] };
+      return {
+        businesses: allBusinesses,
+        leads: leadsResult.error ? [] : leadsResult.data ?? [],
+        subscriptions: subscriptionsResult.error ? [] : subscriptionsResult.data ?? [],
+      };
     },
   });
   const businesses = data?.businesses ?? [];
