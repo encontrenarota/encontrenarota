@@ -317,6 +317,7 @@ function AdminPlans() {
 }
 
 function AdminUsers() {
+  const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const { data, isLoading, error } = useQuery({
     queryKey: ["me", "admin", "users"],
@@ -346,14 +347,10 @@ function AdminUsers() {
     <p className="text-sm text-muted-foreground">{rows.length} conta(s) listada(s). A listagem inclui responsáveis por estabelecimentos e contas com papel administrativo.</p>
     {rows.length ? <ul className="space-y-3">{rows.map((u) => <li key={u.userId} className="rounded-2xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{u.role === "admin" ? "Administrador" : "Conta de usuário"}</p><p className="break-all font-mono text-xs text-muted-foreground">{u.userId}</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs">{u.businesses.length} estabelecimento(s)</span></div>
-      {u.businesses.length ? <div className="mt-3 space-y-2">{u.businesses.map((b) => <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"><span>{b.name} · {b.city} · {b.status}</span><Button size="sm" variant="outline" onClick={() => { const email = prompt("E-mail da conta que receberá este estabelecimento (precisa já ter cadastro):"); if (!email?.trim()) return; void (async () => { const { data: result, error: rpcError } = await supabase.rpc("admin_transfer_business", { _business_id: b.id, _email: email.trim() }); if (rpcError) return toast.error("Não foi possível transferir o estabelecimento."); if (result === "not_found") return toast.error("Nenhuma conta encontrada com esse e-mail."); toast.success("Estabelecimento transferido."); qcInvalidate(); })(); }}>Transferir estabelecimento</Button></div>)}</div> : <p className="mt-2 text-sm text-muted-foreground">Conta administrativa sem estabelecimento vinculado.</p>}
+      {u.businesses.length ? <div className="mt-3 space-y-2">{u.businesses.map((b) => <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"><span>{b.name} · {b.city} · {b.status}</span><Button size="sm" variant="outline" onClick={() => { const email = prompt("E-mail da conta que receberá este estabelecimento (precisa já ter cadastro):"); if (!email?.trim()) return; void (async () => { const { data: result, error: rpcError } = await supabase.rpc("admin_transfer_business", { _business_id: b.id, _email: email.trim() }); if (rpcError) return toast.error("Não foi possível transferir o estabelecimento."); if (result === "not_found") return toast.error("Nenhuma conta encontrada com esse e-mail."); toast.success("Estabelecimento transferido."); await qc.invalidateQueries({ queryKey: ["me", "admin", "users"] }); await qc.invalidateQueries({ queryKey: ["me", "admin", "businesses"] }); })(); }}>Transferir estabelecimento</Button></div>)}</div> : <p className="mt-2 text-sm text-muted-foreground">Conta administrativa sem estabelecimento vinculado.</p>}
     </li>)}</ul> : <p className="rounded-2xl bg-card p-6 text-center text-muted-foreground">Nenhuma conta encontrada.</p>}
     <p className="text-xs text-muted-foreground">Limitação atual: o banco não disponibiliza e-mails/perfis de usuários nem um campo de bloqueio. Para proteger as contas, esta tela não permite bloquear ou excluir usuários; apenas relaciona responsáveis e oferece transferência de estabelecimentos pela função administrativa existente.</p>
   </div>;
-}
-
-function qcInvalidate() {
-  // Invalidation is handled by the next query refresh.
 }
 
 function Interests() {
