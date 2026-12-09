@@ -53,8 +53,7 @@ begin
 end;
 $$;
 
--- Ativa o agendamento diário pelo pg_cron (disponível no Supabase).
-create extension if not exists pg_cron with schema pg_catalog;
+-- Agenda a expiração quando pg_cron já estiver disponível no banco gerenciado.
 
 do $$
 begin
