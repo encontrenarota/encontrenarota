@@ -32,7 +32,7 @@ grant all on public.commercial_banners to service_role;
 drop policy if exists "Public can view current commercial banners" on public.commercial_banners;
 create policy "Public can view current commercial banners"
   on public.commercial_banners for select to anon, authenticated
-  using (status = 'active' and starts_at <= current_date and expires_at >= current_date);
+  using (status = 'active' and starts_at <= (now() at time zone 'America/Maceio')::date and expires_at >= (now() at time zone 'America/Maceio')::date);
 
 drop policy if exists "Admins manage commercial banners" on public.commercial_banners;
 create policy "Admins manage commercial banners"
@@ -76,7 +76,7 @@ declare affected integer;
 begin
   update public.commercial_banners
      set status = 'expired', updated_at = now()
-   where status = 'active' and expires_at < current_date;
+   where status = 'active' and expires_at < (now() at time zone 'America/Maceio')::date;
   get diagnostics affected = row_count;
   return affected;
 end;
