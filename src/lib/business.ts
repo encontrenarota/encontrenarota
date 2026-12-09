@@ -78,31 +78,26 @@ export function isOpenNow(hours: Hours, now = new Date()): boolean | null {
   const day = DAYS[dayIndex].id;
   const previousDay = DAYS[(dayIndex + 6) % 7].id;
   const h = dayHours(hours, day);
-  if (!h) return null;
-  if (h.allDay) return true;
-  if (h.closed) {
-    // Ainda pode estar dentro de um período noturno iniciado no dia anterior.
-    const prev = dayHours(hours, previousDay);
-    const minsNow = local.getUTCHours() * 60 + local.getUTCMinutes();
-    const overnight = periodsForDay(prev).some((p) => {
-      const toM = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-      return toM(p.close) <= toM(p.open) && minsNow < toM(p.close);
-    });
-    return overnight;
-  }
-  const mins = local.getUTCHours() * 60 + local.getUTCMinutes();
-  const toM = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const todayOpen = periodsForDay(h).some((p) => {
-    const o = toM(p.open), c = toM(p.close);
-    return c > o ? mins >= o && mins < c : mins >= o;
-  });
-  if (todayOpen) return true;
   const prev = dayHours(hours, previousDay);
+  const minsNow = local.getUTCHours() * 60 + local.getUTCMinutes();
+  const toM = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  if (h?.allDay) return true;
+  if (h && !h.closed) {
+    const todayOpen = periodsForDay(h).some((p) => {
+      const o = toM(p.open), close = toM(p.close);
+      return close > o ? minsNow >= o && minsNow < close : minsNow >= o;
+    });
+    if (todayOpen) return true;
+  }
+  // Considera períodos que atravessam a meia-noite, inclusive se hoje estiver fechado.
   const prevOvernight = periodsForDay(prev).some((p) => {
-    const o = toM(p.open), c = toM(p.close);
-    return c <= o && mins < c;
+    const o = toM(p.open), close = toM(p.close);
+    return close <= o && minsNow < close;
   });
-  return prevOvernight;
+  if (prevOvernight) return true;
+  if (!h) return null;
+  if (h.closed) return false;
+  return periodsForDay(h).length ? false : null;
 }
 
 export function formatDayHours(h?: DayHours) {
