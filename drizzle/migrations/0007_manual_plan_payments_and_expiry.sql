@@ -2,7 +2,7 @@
 create table if not exists public.business_plan_subscriptions (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
-  plan text not null check (plan in ('destaque','premium')),
+  plan text not null,
   amount numeric(10,2),
   whatsapp text,
   paid_at timestamptz not null default now(),
