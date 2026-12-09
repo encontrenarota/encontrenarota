@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
-import { Pencil, X } from "lucide-react";
+import { AlertCircle, Building2, FileText, Image, KeyRound, Layers3, MessageSquare, PackagePlus, Pencil, Search, ShieldCheck, Users, X } from "lucide-react";
 import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
 import { AdminBranding } from "@/components/AdminBranding";
@@ -22,40 +22,55 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function Page() {
   const { isAdmin, loading } = useAuth();
   const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "logomarcas" | "importar" | "senha">("negocios");
-  const { data: pending = 0 } = useQuery({
-    queryKey: ["me", "admin", "pending"],
+  const { data: stats } = useQuery({
+    queryKey: ["me", "admin", "overview"],
     enabled: isAdmin,
-    queryFn: async () => (await supabase.from("businesses").select("id", { count: "exact", head: true }).eq("status", "em_analise")).count ?? 0,
+    queryFn: async () => {
+      const [all, published, pending, reports] = await Promise.all([
+        supabase.from("businesses").select("id", { count: "exact", head: true }),
+        supabase.from("businesses").select("id", { count: "exact", head: true }).eq("status", "publicado"),
+        supabase.from("businesses").select("id", { count: "exact", head: true }).eq("status", "em_analise"),
+        supabase.from("review_reports").select("id", { count: "exact", head: true }).eq("status", "aberta"),
+      ]);
+      return { all: all.count ?? 0, published: published.count ?? 0, pending: pending.count ?? 0, reports: reports.count ?? 0 };
+    },
   });
   if (loading) return <p className="p-10 text-muted-foreground">Carregando...</p>;
   if (!isAdmin) return <div className="mx-auto max-w-md px-4 py-16 text-center"><h1 className="text-2xl font-bold">Acesso restrito</h1><p className="mt-2 text-muted-foreground">Esta área é só para administradores.</p></div>;
+  const groups = [
+    { title: "Operação", items: [{ id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "interessados", label: "Interessados", icon: Users }] },
+    { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3 }, { id: "paginas", label: "Termos e privacidade", icon: FileText }, { id: "logomarcas", label: "Logomarcas", icon: Image }] },
+    { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus }, { id: "senha", label: "Segurança", icon: KeyRound }] },
+  ] as const;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="text-2xl font-bold">Administração</h1>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button variant={tab === "negocios" ? "default" : "outline"} onClick={() => setTab("negocios")}>Negócios {pending > 0 && <span className="rounded-full bg-sun px-2 text-xs text-sun-foreground">{pending} em análise</span>}</Button>
-        <Button variant={tab === "denuncias" ? "default" : "outline"} onClick={() => setTab("denuncias")}>Denúncias</Button>
-        <Button variant={tab === "interessados" ? "default" : "outline"} onClick={() => setTab("interessados")}>Interessados nos planos</Button>
-        <Button variant={tab === "subcategorias" ? "default" : "outline"} onClick={() => setTab("subcategorias")}>Subcategorias</Button>
-        <Button variant={tab === "paginas" ? "default" : "outline"} onClick={() => setTab("paginas")}>Termos e Privacidade</Button>
-        <Button variant={tab === "logomarcas" ? "default" : "outline"} onClick={() => setTab("logomarcas")}>Logomarcas</Button>
-        <Button variant={tab === "importar" ? "default" : "outline"} onClick={() => setTab("importar")}>Importar CSV</Button>
-        <Button variant={tab === "senha" ? "default" : "outline"} onClick={() => setTab("senha")}>Alterar senha</Button>
-      </div>
-      <div className="mt-6">
-        {tab === "negocios" && <Businesses />}
-        {tab === "denuncias" && <Reports />}
-        {tab === "interessados" && <Interests />}
-        {tab === "subcategorias" && <AdminSubcategories />}
-        {tab === "paginas" && <AdminPages />}
-        {tab === "logomarcas" && <AdminBranding />}
-        {tab === "importar" && <AdminImport />}
-        {tab === "senha" && <ChangePassword />}
-      </div>
+    <div className="mx-auto max-w-7xl space-y-7 px-4 py-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div><p className="text-sm font-medium text-primary">ENCONTRE NA ROTA</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Painel administrativo</h1><p className="mt-1 text-sm text-muted-foreground">Gerencie estabelecimentos, conteúdo e configurações do guia.</p></div>
+        <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> Acesso de administrador</span>
+      </header>
+      <section aria-label="Resumo do site" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Estabelecimentos", value: stats?.all, icon: Building2, note: "Cadastrados no guia" },
+          { label: "Publicados", value: stats?.published, icon: ShieldCheck, note: "Visíveis no site" },
+          { label: "Em análise", value: stats?.pending, icon: AlertCircle, note: "Aguardando aprovação", attention: !!stats?.pending },
+          { label: "Denúncias abertas", value: stats?.reports, icon: MessageSquare, note: "Avaliações sinalizadas", attention: !!stats?.reports },
+        ].map((item) => <div key={item.label} className="rounded-2xl border bg-card p-4 shadow-sm"><div className="flex items-center justify-between gap-2"><span className="text-sm text-muted-foreground">{item.label}</span><item.icon className={`h-4 w-4 ${item.attention ? "text-amber-600" : "text-muted-foreground"}`} /></div><p className="mt-2 text-3xl font-bold tabular-nums">{item.value ?? "—"}</p><p className="mt-1 text-xs text-muted-foreground">{item.note}</p></div>)}
+      </section>
+      <section className="space-y-3">
+        <div><h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Áreas administrativas</h2><p className="mt-1 text-sm text-muted-foreground">Escolha o que deseja gerenciar.</p></div>
+        <div className="grid gap-3 lg:grid-cols-3">
+          {groups.map((group) => <div key={group.title} className="rounded-2xl border bg-card p-3"><h3 className="px-2 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h3><div className="grid gap-1">
+            {group.items.map((item) => { const active = tab === item.id; return <Button key={item.id} variant={active ? "secondary" : "ghost"} className={`h-auto min-h-11 justify-start gap-3 rounded-xl px-3 py-2 ${active ? "font-semibold ring-1 ring-primary/20" : ""}`} onClick={() => setTab(item.id)}><item.icon className="h-4 w-4 shrink-0" /><span className="flex-1 text-left">{item.label}</span>{item.count !== undefined && item.count > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{item.count}</span>}</Button>; })}
+          </div></div>)}
+        </div>
+      </section>
+      <section className="min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><h2 className="text-xl font-semibold">{groups.flatMap((g) => g.items).find((item) => item.id === tab)?.label}</h2>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
+        {tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
+      </section>
     </div>
   );
 }
-
 const sel = "h-11 rounded-xl border border-input bg-card px-3 text-sm";
 
 function Businesses() {
@@ -63,6 +78,7 @@ function Businesses() {
   const [f, setF] = useState({ status: "", plan: "", city: "", cat: "" });
   const [report, setReport] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const { data = [], isLoading } = useQuery({
     queryKey: ["me", "admin", "businesses", f],
     queryFn: async () => {
@@ -75,6 +91,11 @@ function Businesses() {
       return data ?? [];
     },
   });
+  const visibleData = data.filter((b) => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    if (!term) return true;
+    return [b.name, b.slug, getCategory(b.category)?.pt, getCity(b.city)?.name].some((value) => value?.toLocaleLowerCase("pt-BR").includes(term));
+  });
   const update = async (id: string, patch: Record<string, unknown>, msg: string) => {
     const { error } = await supabase.from("businesses").update(patch as never).eq("id", id);
     if (error) return toast.error("Falha na ação.");
@@ -84,7 +105,9 @@ function Businesses() {
   };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-3 rounded-2xl border bg-card p-3 sm:flex-row">
+        <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="Buscar estabelecimento" placeholder="Buscar por nome, endereço ou categoria..." className="h-11 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <div className="flex flex-wrap gap-2">
         <select aria-label="Status" className={sel} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
           <option value="">Todos os status</option><option value="em_analise">Em análise</option><option value="publicado">Publicado</option><option value="reprovado">Reprovado</option>
         </select>
@@ -97,10 +120,12 @@ function Businesses() {
         <select aria-label="Categoria" className={sel} value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>
           <option value="">Todas as categorias</option>{CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.pt}</option>)}
         </select>
+        </div>
       </div>
-      {isLoading ? <p className="text-muted-foreground">Carregando...</p> : data.length === 0 ? <p className="rounded-2xl bg-card p-6 text-center text-muted-foreground">Nenhum negócio com esses filtros.</p> : (
+      {!isLoading && <p className="text-sm text-muted-foreground">Mostrando {visibleData.length} de {data.length} estabelecimento(s).</p>}
+      {isLoading ? <p className="text-muted-foreground">Carregando...</p> : visibleData.length === 0 ? <p className="rounded-2xl bg-card p-6 text-center text-muted-foreground">Nenhum negócio encontrado com esses filtros.</p> : (
         <ul className="space-y-3">
-          {data.map((b) => (
+          {visibleData.map((b) => (
             <li key={b.id} className="rounded-2xl bg-card p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
