@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      commercial_banners: {
+        Row: {
+          amount: number | null
+          category: string
+          created_at: string
+          description: string | null
+          expires_at: string
+          id: string
+          image_url: string
+          is_demo: boolean
+          paid_at: string | null
+          position: number
+          starts_at: string
+          status: string
+          storage_path: string | null
+          target_url: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          category?: string
+          created_at?: string
+          description?: string | null
+          expires_at: string
+          id?: string
+          image_url: string
+          is_demo?: boolean
+          paid_at?: string | null
+          position?: number
+          starts_at?: string
+          status?: string
+          storage_path?: string | null
+          target_url: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          category?: string
+          created_at?: string
+          description?: string | null
+          expires_at?: string
+          id?: string
+          image_url?: string
+          is_demo?: boolean
+          paid_at?: string | null
+          position?: number
+          starts_at?: string
+          status?: string
+          storage_path?: string | null
+          target_url?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       business_events: {
         Row: {
           business_id: string
