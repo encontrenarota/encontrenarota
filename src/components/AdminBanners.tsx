@@ -122,7 +122,7 @@ export function AdminBanners() {
         category: form.category, target_url: form.target_url.trim(), whatsapp: form.whatsapp.trim() || null, position,
         starts_at: form.starts_at, expires_at: form.expires_at,
         amount: form.amount ? Number(form.amount) : null,
-        image_url: imageUrl, storage_path: storagePath, updated_at: new Date().toISOString(),
+        image_url: imageUrl, storage_path: storagePath, is_demo: false, updated_at: new Date().toISOString(),
       };
       const result = editing
         ? await supabase.from("commercial_banners").update(payload satisfies TablesUpdate<"commercial_banners">).eq("id", editing)
