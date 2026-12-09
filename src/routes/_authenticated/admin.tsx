@@ -104,6 +104,10 @@ function AdminOverview() {
   }, [data]);
   if (isLoading) return <p className="text-muted-foreground">Carregando indicadores...</p>;
   const max = Math.max(1, ...report.cities.map((x) => x.total), ...report.categories.map((x) => x.total));
+  const breakdowns: { title: string; rows: { name: string; total: number }[] }[] = [
+    { title: "Estabelecimentos por cidade", rows: report.cities },
+    { title: "Estabelecimentos por categoria", rows: report.categories },
+  ];
   return <div className="space-y-5">
     <div className="grid gap-3 sm:grid-cols-3">
       <div className="rounded-2xl border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="h-4 w-4" /> Novos cadastros</div><p className="mt-2 text-3xl font-bold tabular-nums">{report.recent}</p><p className="text-xs text-muted-foreground">Últimos 30 dias</p></div>
@@ -112,7 +116,7 @@ function AdminOverview() {
     </div>
     <div className="rounded-2xl border bg-card p-4"><h3 className="mb-3 font-semibold">Atividade nos últimos 30 dias</h3><div className="h-72"><ResponsiveContainer><BarChart data={report.days}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="day" fontSize={10} interval={4} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Bar dataKey="cadastros" name="Cadastros" fill="var(--brand-forest)" radius={3} /><Bar dataKey="visualizacoes" name="Visualizações" fill="var(--brand-coral)" radius={3} /><Bar dataKey="contatos" name="Contatos" fill="var(--brand-sun)" radius={3} /></BarChart></ResponsiveContainer></div></div>
     <div className="grid gap-4 md:grid-cols-2">
-      {[[ "Estabelecimentos por cidade", report.cities ], [ "Estabelecimentos por categoria", report.categories ]].map(([title, rows]) => <div key={String(title)} className="rounded-2xl border bg-card p-4"><h3 className="mb-3 font-semibold">{title}</h3><div className="space-y-3">{(rows as {name:string;total:number}[]).length ? (rows as {name:string;total:number}[]).map((item) => <div key={item.name}><div className="mb-1 flex justify-between gap-2 text-sm"><span className="truncate">{item.name}</span><strong className="tabular-nums">{item.total}</strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(item.total / max) * 100}%` }} /></div></div>) : <p className="text-sm text-muted-foreground">Sem dados disponíveis.</p>}</div></div>)}
+      {breakdowns.map((group) => <div key={group.title} className="rounded-2xl border bg-card p-4"><h3 className="mb-3 font-semibold">{group.title}</h3><div className="space-y-3">{group.rows.length ? group.rows.map((item) => <div key={item.name}><div className="mb-1 flex justify-between gap-2 text-sm"><span className="truncate">{item.name}</span><strong className="tabular-nums">{item.total}</strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(item.total / max) * 100}%` }} /></div></div>) : <p className="text-sm text-muted-foreground">Sem dados disponíveis.</p>}</div></div>)}
     </div>
   </div>;
 }
