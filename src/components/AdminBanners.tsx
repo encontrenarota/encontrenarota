@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, CheckCircle2, Pencil, Pause, Play, Plus, Trash2, Upload, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, MessageSquare, Pencil, Pause, Play, Plus, Trash2, Upload, X } from "lucide-react";
 
 type Banner = Tables<"commercial_banners">;
 type BannerForm = {
@@ -12,6 +12,7 @@ type BannerForm = {
   description: string;
   category: string;
   target_url: string;
+  whatsapp: string;
   position: string;
   starts_at: string;
   expires_at: string;
@@ -26,7 +27,7 @@ const datePlus30 = () => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 const emptyForm = (): BannerForm => ({
-  title: "", description: "", category: "hospedagem", target_url: "/planos",
+  title: "", description: "", category: "hospedagem", target_url: "/planos", whatsapp: "",
   position: "1", starts_at: today(), expires_at: datePlus30(), amount: "",
   image_url: "", storage_path: null,
 });
@@ -80,7 +81,7 @@ export function AdminBanners() {
     setEditing(banner.id);
     setForm({
       title: banner.title, description: banner.description ?? "", category: banner.category,
-      target_url: banner.target_url, position: String(banner.position),
+      target_url: banner.target_url, whatsapp: banner.whatsapp ?? "", position: String(banner.position),
       starts_at: banner.starts_at, expires_at: banner.expires_at,
       amount: banner.amount === null ? "" : String(banner.amount),
       image_url: banner.image_url, storage_path: banner.storage_path,
@@ -117,7 +118,7 @@ export function AdminBanners() {
       }
       const payload = {
         title: form.title.trim(), description: form.description.trim() || null,
-        category: form.category, target_url: form.target_url.trim(), position,
+        category: form.category, target_url: form.target_url.trim(), whatsapp: form.whatsapp.trim() || null, position,
         starts_at: form.starts_at, expires_at: form.expires_at,
         amount: form.amount ? Number(form.amount) : null,
         image_url: imageUrl, storage_path: storagePath, updated_at: new Date().toISOString(),
@@ -161,6 +162,17 @@ export function AdminBanners() {
     await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
   };
 
+  const openWhatsApp = (banner: Banner, confirmation = false) => {
+    const number = (banner.whatsapp ?? "").replace(/\D/g, "");
+    if (!number) return toast.error("Cadastre o WhatsApp do anunciante para abrir a conversa.");
+    const expiry = new Date(banner.expires_at + "T12:00:00").toLocaleDateString("pt-BR");
+    const amount = banner.amount === null ? "" : " Valor combinado: " + Number(banner.amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + ".";
+    const message = confirmation
+      ? "🎉 Pagamento confirmado – Encontre na Rota!\n\nOlá! Confirmamos o recebimento do pagamento da sua publicidade.\n\n📣 Anúncio: " + banner.title + "\n📅 Veiculação até: " + expiry + "\n✅ Status: banner ativo na página inicial.\n\nAgradecemos pela parceria!\nEncontre na Rota."
+      : "Olá! Tudo bem? Estou entrando em contato sobre a publicidade \"" + banner.title + "\" no Encontre na Rota.\n\nO período atual vai até " + expiry + "." + amount + "\n\nGostaria de renovar ou confirmar a veiculação? Posso encaminhar os dados para pagamento via Pix.";
+    window.open("https://wa.me/" + (number.startsWith("55") ? number : "55" + number) + "?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+  };
+
   const remove = async (banner: Banner) => {
     if (!confirm("Excluir este banner? Essa ação não poderá ser desfeita.")) return;
     const { error } = await supabase.from("commercial_banners").delete().eq("id", banner.id);
@@ -186,6 +198,7 @@ export function AdminBanners() {
             <label className="sm:col-span-2"><span className={label}>Texto curto</span><textarea className="min-h-20 w-full rounded-xl border border-input bg-background p-3 text-sm" maxLength={180} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Uma frase para acompanhar a imagem." /></label>
             <label><span className={label}>Categoria *</span><select className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="hospedagem">Hotéis e pousadas</option><option value="imoveis">Imóveis à venda</option><option value="temporada">Casas de temporada</option><option value="outros">Outras oportunidades</option></select></label>
             <label><span className={label}>Link de destino *</span><input className={field} required value={form.target_url} onChange={(e) => setForm({ ...form, target_url: e.target.value })} placeholder="https://... ou /caminho-interno" /><span className="mt-1 block text-xs text-muted-foreground">Pode ser uma página do site, imóvel, estabelecimento ou WhatsApp.</span></label>
+            <label><span className={label}>WhatsApp do anunciante</span><input className={field} type="tel" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} placeholder="(82) 99999-9999" /><span className="mt-1 block text-xs text-muted-foreground">Usado para cobrança e confirmação manual.</span></label>
             <label><span className={label}>Posição no carrossel *</span><input className={field} type="number" min="1" max="99" required value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></label>
             <label><span className={label}>Valor combinado (R$)</span><input className={field} type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Ex.: 150,00" /></label>
             <label><span className={label}>Início da veiculação *</span><input className={field} type="date" required value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
@@ -228,6 +241,8 @@ export function AdminBanners() {
                   <div className="flex flex-wrap gap-2 border-t pt-3">
                     <Button size="sm" variant="outline" onClick={() => startEdit(banner)}><Pencil className="mr-1 h-3.5 w-3.5" /> Editar</Button>
                     {banner.status === "active" && banner.expires_at >= today() ? <Button size="sm" variant="outline" onClick={() => updateStatus(banner, "paused")}><Pause className="mr-1 h-3.5 w-3.5" /> Pausar</Button> : banner.status === "paused" && banner.paid_at && banner.expires_at >= today() ? <Button size="sm" variant="outline" onClick={() => updateStatus(banner, "active")}><Play className="mr-1 h-3.5 w-3.5" /> Reativar</Button> : <Button size="sm" variant="accent" onClick={() => confirmPayment(banner)}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> {banner.paid_at ? "Confirmar renovação" : "Confirmar pagamento"}</Button>}
+                    {banner.whatsapp && <Button size="sm" variant="outline" onClick={() => openWhatsApp(banner)}><MessageSquare className="mr-1 h-3.5 w-3.5" /> Cobrar pelo WhatsApp</Button>}
+                    {banner.paid_at && banner.whatsapp && <Button size="sm" variant="outline" onClick={() => openWhatsApp(banner, true)}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Enviar confirmação</Button>}
                     <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => remove(banner)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Excluir</Button>
                   </div>
                 </div>
