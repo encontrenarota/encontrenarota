@@ -140,7 +140,13 @@ export function AdminBanners() {
       reset();
     } catch (error) {
       if (uploadedPath) await supabase.storage.from("commercial-banners").remove([uploadedPath]);
-      toast.error(error instanceof Error ? error.message : "Não foi possível salvar o banner. Confira se a migração do banco já foi aplicada.");
+      const message = error instanceof Error ? error.message : "";
+      const lowerMessage = message.toLowerCase();
+      if (lowerMessage.includes("bucket") || lowerMessage.includes("commercial_banners") || lowerMessage.includes("not found") || lowerMessage.includes("does not exist")) {
+        toast.error("O banco ainda não está preparado para banners. A tabela commercial_banners e o armazenamento commercial-banners precisam ser criados pela migração 0008.");
+      } else {
+        toast.error(message || "Não foi possível salvar o banner. Confira os dados e tente novamente.");
+      }
     } finally {
       setSaving(false);
     }
