@@ -320,7 +320,7 @@ function AdminPlans() {
   const qc = useQueryClient();
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
-  const [plan, setPlan] = useState("Básico");
+  const [plan, setPlan] = useState("personalizado");
   const [amount, setAmount] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [paidAt, setPaidAt] = useState("");
@@ -361,7 +361,10 @@ function AdminPlans() {
   const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   const selectedBusiness = businesses.find((b) => b.id === selectedId);
   const selectedSubscription = subscriptions.find((s: any) => s.business_id === selectedId);
-  const planOptions = Array.from(new Set(["TGatas", "Ouro", "Prata", "Bronze", "Básico", "gratuito", "destaque", "premium", ...businesses.map((b) => b.plan).filter(Boolean)]));
+  const hiddenPlanNames = ["tgatas", "tgat", "ouro", "prata", "bronze", "basico"];
+  const isHiddenPlan = (value?: string | null) => hiddenPlanNames.includes((value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLowerCase());
+  const visiblePlanName = (value?: string | null) => !value || isHiddenPlan(value) ? "Plano personalizado" : value;
+  const planOptions = Array.from(new Set(["personalizado", "gratuito", "destaque", "premium", ...businesses.map((b) => b.plan).filter((p) => p && !isHiddenPlan(p))]));
   const filteredBusinesses = businesses.filter((b) => (b.name + " " + b.city + " " + b.plan).toLowerCase().includes(search.toLowerCase()));
   const openWhatsApp = (phone: string, message: string) => {
     const number = (phone || "").replace(/\D/g, "");
@@ -371,7 +374,7 @@ function AdminPlans() {
   const selectBusiness = (b: any) => {
     const sub = subscriptions.find((s: any) => s.business_id === b.id);
     setSelectedId(b.id);
-    setPlan(sub?.plan || b.plan || "Básico");
+    setPlan(sub?.plan && !isHiddenPlan(sub.plan) ? sub.plan : b.plan && !isHiddenPlan(b.plan) ? b.plan : "personalizado");
     setAmount(sub?.amount == null ? "" : String(sub.amount).replace(".", ","));
     setWhatsapp(sub?.whatsapp || b.whatsapp || "");
     setPaidAt(sub?.paid_at ? new Date(sub.paid_at).toISOString().slice(0, 10) : "");
@@ -427,10 +430,10 @@ function AdminPlans() {
     </div>
     <section className="rounded-2xl border bg-card p-4 space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-semibold">Listagem de anúncios</h3><p className="text-sm text-muted-foreground">Clique em um estabelecimento para editar plano, pagamento e vencimento.</p></div><input className="h-10 w-full max-w-xs rounded-xl border border-input bg-background px-3 text-sm" placeholder="Buscar nome, cidade ou plano..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-      <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Estabelecimento</th><th className="p-2">Cidade</th><th className="p-2">WhatsApp</th><th className="p-2">Plano</th><th className="p-2">Vencimento</th><th className="p-2">Situação</th></tr></thead><tbody>{filteredBusinesses.map((b) => { const s = subscriptions.find((x: any) => x.business_id === b.id); const label = statusLabel(b, s); return <Fragment key={b.id}><tr className={"border-b cursor-pointer hover:bg-muted/50 " + (selectedId === b.id ? "bg-muted" : "")} onClick={() => selectBusiness(b)}><td className="p-2 font-medium">{b.name}</td><td className="p-2">{b.city}</td><td className="p-2">{b.whatsapp || "—"}</td><td className="p-2">{s?.plan || b.plan || "Básico"}</td><td className="p-2">{s?.expires_at ? new Date(s.expires_at + "T12:00:00").toLocaleDateString("pt-BR") : "—"}</td><td className="p-2"><span className={"rounded-full px-2 py-1 text-xs " + statusClass(label)}>{label}</span></td></tr>{selectedId === b.id && <tr className="border-b bg-muted/20"><td colSpan={6} className="p-3 sm:p-4"><div className="rounded-xl border bg-card p-4 space-y-4">
+      <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Estabelecimento</th><th className="p-2">Cidade</th><th className="p-2">WhatsApp</th><th className="p-2">Plano</th><th className="p-2">Vencimento</th><th className="p-2">Situação</th></tr></thead><tbody>{filteredBusinesses.map((b) => { const s = subscriptions.find((x: any) => x.business_id === b.id); const label = statusLabel(b, s); return <Fragment key={b.id}><tr className={"border-b cursor-pointer hover:bg-muted/50 " + (selectedId === b.id ? "bg-muted" : "")} onClick={() => selectBusiness(b)}><td className="p-2 font-medium">{b.name}</td><td className="p-2">{b.city}</td><td className="p-2">{b.whatsapp || "—"}</td><td className="p-2">{visiblePlanName(s?.plan || b.plan)}</td><td className="p-2">{s?.expires_at ? new Date(s.expires_at + "T12:00:00").toLocaleDateString("pt-BR") : "—"}</td><td className="p-2"><span className={"rounded-full px-2 py-1 text-xs " + statusClass(label)}>{label}</span></td></tr>{selectedId === b.id && <tr className="border-b bg-muted/20"><td colSpan={6} className="p-3 sm:p-4"><div className="rounded-xl border bg-card p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium uppercase tracking-wide text-primary">Editar anúncio</p><h3 className="text-xl font-semibold">{selectedBusiness.name}</h3><p className="text-sm text-muted-foreground">{selectedBusiness.city} · {selectedBusiness.status === "publicado" ? "Publicado" : "Não publicado"}</p></div><Button size="sm" variant="ghost" onClick={() => setSelectedId("")}>Fechar</Button></div>
       <div className="rounded-xl border bg-muted/30 p-4 space-y-3"><h4 className="font-semibold">Controle de Plano e Vencimentos</h4><div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Plano<select className={sel + " mt-1 w-full"} value={plan} onChange={(e) => setPlan(e.target.value)}>{planOptions.map((p) => <option key={p} value={p}>{p}</option>)}</select></label>
+        <label className="text-sm">Plano<select className={sel + " mt-1 w-full"} value={plan} onChange={(e) => setPlan(e.target.value)}>{planOptions.map((p) => <option key={p} value={p}>{p === "personalizado" ? "Plano personalizado" : p}</option>)}</select></label>
         <label className="text-sm">WhatsApp para cobrança<input className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="DDD + número" /></label>
         <label className="text-sm">Data do último pagamento<input type="date" className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} /></label>
         <label className="text-sm">Valor do último pagamento (R$)<input className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Ex.: 70,00" /></label>
