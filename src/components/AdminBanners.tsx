@@ -216,7 +216,7 @@ export function AdminBanners() {
                 <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem" : "Selecionar imagem"}
                 <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
-              <p className="text-xs text-muted-foreground">Prefira imagem horizontal. O site ajusta o recorte para o formato compacto do banner.</p>
+              <p className="text-xs text-muted-foreground">Tamanho recomendado: 1200 × 400 px (horizontal, proporção 3:1), preferencialmente WebP com até 300 KB. O mesmo arquivo é adaptado para celular; mantenha textos e logotipos próximos ao centro para evitar cortes.</p>
             </div>
           </div>
           <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end">
