@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, CheckCircle2, ImagePlus, Pencil, Pause, Play, Plus, Trash2, Upload, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, Pencil, Pause, Play, Plus, Trash2, Upload, X } from "lucide-react";
 
 type Banner = Tables<"commercial_banners">;
 type BannerForm = {
