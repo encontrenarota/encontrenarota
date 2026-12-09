@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Search, Store, Star, MapPin, MessageCircle, ClipboardList, BadgeCheck, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import hero from "@/assets/hero-rota.jpg";
 import { businessesQuery } from "@/lib/queries";
+import { supabase } from "@/integrations/supabase/client";
 import { shuffle, type Business } from "@/lib/business";
 import { CATEGORIES, CITIES } from "@/lib/constants";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -55,38 +56,60 @@ export function SearchBar({ initialQ = "", initialCity = "" }: { initialQ?: stri
 }
 
 
-const COMMERCIAL_BANNERS = [
+const DEMO_COMMERCIAL_BANNERS = [
   {
-    eyebrow: "EXEMPLO DE PUBLICIDADE",
-    title: "Sua pousada em destaque na Rota",
+    id: "demo-inn", eyebrow: "EXEMPLO DE PUBLICIDADE", title: "Sua pousada em destaque na Rota",
     description: "Mostre sua hospedagem para quem está planejando viajar.",
     image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1600&q=85",
-    alt: "Piscina de uma pousada tropical cercada por palmeiras",
+    alt: "Piscina de uma pousada tropical cercada por palmeiras", href: "/planos",
   },
   {
-    eyebrow: "EXEMPLO DE PUBLICIDADE",
-    title: "Seu imóvel pode estar aqui",
+    id: "demo-property", eyebrow: "EXEMPLO DE PUBLICIDADE", title: "Seu imóvel pode estar aqui",
     description: "Espaço para imobiliárias divulgarem imóveis à venda.",
     image: "https://images.unsplash.com/photo-1600595220890-5e3d5a3c1c7b?auto=format&fit=crop&w=1600&q=85",
-    alt: "Casa contemporânea anunciada para venda",
+    alt: "Casa contemporânea anunciada para venda", href: "/planos",
   },
   {
-    eyebrow: "EXEMPLO DE PUBLICIDADE",
-    title: "Divulgue sua casa de temporada",
+    id: "demo-rental", eyebrow: "EXEMPLO DE PUBLICIDADE", title: "Divulgue sua casa de temporada",
     description: "Apresente sua casa para quem busca descansar na região.",
     image: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1600&q=85",
-    alt: "Casa de temporada em meio à natureza",
+    alt: "Casa de temporada em meio à natureza", href: "/planos",
   },
 ];
 
 function CommercialBannerCarousel() {
+  const { data: liveBanners, isError } = useQuery({
+    queryKey: ["public-commercial-banners"],
+    queryFn: async () => {
+      const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const { data, error } = await supabase.from("commercial_banners")
+        .select("id,title,description,category,image_url,target_url,position")
+        .eq("status", "active").lte("starts_at", localToday).gte("expires_at", localToday)
+        .order("position", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 60_000,
+  });
+  const banners = isError ? DEMO_COMMERCIAL_BANNERS : (liveBanners ?? []).map((item) => ({
+    id: item.id,
+    eyebrow: "PUBLICIDADE · " + ({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] || "PUBLICIDADE",
+    title: item.title,
+    description: item.description ?? "",
+    image: item.image_url,
+    alt: item.title,
+    href: item.target_url,
+  }));
   const [active, setActive] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % COMMERCIAL_BANNERS.length), 5500);
+    if (banners.length < 2) return;
+    const timer = window.setInterval(() => setActive((current) => (current + 1) % banners.length), 5500);
     return () => window.clearInterval(timer);
-  }, []);
-  const banner = COMMERCIAL_BANNERS[active];
-  const move = (direction: number) => setActive((current) => (current + direction + COMMERCIAL_BANNERS.length) % COMMERCIAL_BANNERS.length);
+  }, [banners.length]);
+  useEffect(() => { setActive((current) => Math.min(current, Math.max(0, banners.length - 1))); }, [banners.length]);
+  if (!banners.length) return null;
+  const banner = banners[active];
+  const move = (direction: number) => setActive((current) => (current + direction + banners.length) % banners.length);
 
   return (
     <section aria-label="Publicidade e oportunidades comerciais" className="mx-auto max-w-7xl px-4 pt-5 sm:pt-7">
@@ -97,28 +120,28 @@ function CommercialBannerCarousel() {
       <div className="relative isolate h-[112px] overflow-hidden rounded-xl bg-primary shadow-sm sm:h-[148px] sm:rounded-2xl">
         <img key={banner.image} src={banner.image} alt={banner.alt} className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/80 via-black/55 to-black/10" />
-        <Link to="/planos" aria-label={banner.title + ". Saiba como anunciar."} className="absolute inset-0 z-0" />
+        <a href={banner.href} aria-label={banner.title + ". Abrir anúncio."} className="absolute inset-0 z-0" />
         <div className="pointer-events-none relative z-10 flex h-full max-w-2xl flex-col justify-center px-4 py-3 text-white sm:px-7">
           <span className="text-[8px] font-bold tracking-[0.16em] text-white/80 sm:text-[10px]">{banner.eyebrow}</span>
           <h3 className="mt-1 max-w-[85%] text-sm font-bold leading-tight sm:text-xl">{banner.title}</h3>
           <p className="mt-1 max-w-[88%] text-[10px] leading-snug text-white/90 sm:text-sm">{banner.description}</p>
-          <span className="mt-1.5 text-[10px] font-semibold text-white underline underline-offset-2 sm:text-xs">Quero anunciar</span>
+          <span className="mt-1.5 text-[10px] font-semibold text-white underline underline-offset-2 sm:text-xs">Saiba mais</span>
         </div>
-        <div className="absolute bottom-2 right-2 z-20 flex items-center gap-1.5 sm:bottom-3 sm:right-4">
+        {banners.length > 1 && <div className="absolute bottom-2 right-2 z-20 flex items-center gap-1.5 sm:bottom-3 sm:right-4">
           <button type="button" aria-label="Banner anterior" onClick={() => move(-1)} className="grid size-7 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition hover:bg-black/60 sm:size-8">
             <ChevronLeft className="size-4" />
           </button>
-          <div className="flex items-center gap-1" aria-label={"Banner " + (active + 1) + " de " + COMMERCIAL_BANNERS.length}>
-            {COMMERCIAL_BANNERS.map((item, index) => (
-              <button key={item.title} type="button" aria-label={"Mostrar banner " + (index + 1)} aria-current={active === index ? "true" : undefined} onClick={() => setActive(index)} className={"h-1.5 rounded-full transition-all " + (active === index ? "w-5 bg-white" : "w-1.5 bg-white/60")} />
+          <div className="flex items-center gap-1" aria-label={"Banner " + (active + 1) + " de " + banners.length}>
+            {banners.map((item, index) => (
+              <button key={item.id} type="button" aria-label={"Mostrar banner " + (index + 1)} aria-current={active === index ? "true" : undefined} onClick={() => setActive(index)} className={"h-1.5 rounded-full transition-all " + (active === index ? "w-5 bg-white" : "w-1.5 bg-white/60")} />
             ))}
           </div>
           <button type="button" aria-label="Próximo banner" onClick={() => move(1)} className="grid size-7 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition hover:bg-black/60 sm:size-8">
             <ChevronRight className="size-4" />
           </button>
-        </div>
+        </div>}
       </div>
-      <p className="mt-1 text-right text-[10px] text-muted-foreground">Imagens e textos ilustrativos para demonstração.</p>
+      {isError && <p className="mt-1 text-right text-[10px] text-muted-foreground">Exemplos ilustrativos de demonstração.</p>}
     </section>
   );
 }
