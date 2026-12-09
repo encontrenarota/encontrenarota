@@ -298,7 +298,7 @@ function AdminPlans() {
   const [paidAt, setPaidAt] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [saving, setSaving] = useState(false);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["me", "admin", "commercial"],
     queryFn: async () => {
       // A listagem de anúncios é a fonte principal e não depende da tabela de pagamentos.
@@ -380,6 +380,7 @@ function AdminPlans() {
     if (sub) { setPaidAt(new Date(sub.paid_at).toISOString().slice(0, 10)); setExpiresAt(sub.expires_at); }
   };
   if (isLoading) return <p className="text-muted-foreground">Carregando anúncios e dados comerciais...</p>;
+  if (error) return <p className="rounded-xl border bg-card p-4 text-sm text-destructive">Não foi possível carregar os estabelecimentos. Verifique as permissões de leitura da tabela de negócios no Supabase.</p>;
   const latest = (s: any) => s.created_at === subscriptions.filter((x: any) => x.business_id === s.business_id).reduce((v: string, x: any) => x.created_at > v ? x.created_at : v, "");
   const latestSubscriptions = subscriptions.filter((s: any) => latest(s));
   const dueToday = latestSubscriptions.filter((s: any) => s.expires_at === today);
