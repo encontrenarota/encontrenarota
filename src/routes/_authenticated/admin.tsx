@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
-import { AlertCircle, Building2, FileText, Image, KeyRound, Layers3, MessageSquare, PackagePlus, Pencil, Search, ShieldCheck, Users, X } from "lucide-react";
+import { AlertCircle, Building2, FileText, Image, KeyRound, Layers3, MessageSquare, PackagePlus, Pencil, Search, ShieldCheck, Users, X, BarChart3, Eye, MousePointerClick, TrendingUp, CheckSquare } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
 import { AdminBranding } from "@/components/AdminBranding";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "logomarcas" | "importar" | "senha">("negocios");
+  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "subcategorias" | "paginas" | "logomarcas" | "importar" | "senha">("visao");
   const { data: stats } = useQuery({
     queryKey: ["me", "admin", "overview"],
     enabled: isAdmin,
@@ -38,7 +39,7 @@ function Page() {
   if (loading) return <p className="p-10 text-muted-foreground">Carregando...</p>;
   if (!isAdmin) return <div className="mx-auto max-w-md px-4 py-16 text-center"><h1 className="text-2xl font-bold">Acesso restrito</h1><p className="mt-2 text-muted-foreground">Esta área é só para administradores.</p></div>;
   const groups = [
-    { title: "Operação", items: [{ id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
+    { title: "Operação", items: [{ id: "visao", label: "Visão geral", icon: BarChart3, count: undefined }, { id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
     { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }] },
     { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus, count: undefined }, { id: "senha", label: "Segurança", icon: KeyRound, count: undefined }] },
   ] as const;
@@ -66,12 +67,57 @@ function Page() {
       </section>
       <section className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><h2 className="text-xl font-semibold">{groups.flatMap((g) => g.items).find((item) => item.id === tab)?.label}</h2>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
-        {tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
+        {tab === "visao" && <AdminOverview />}{tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
       </section>
     </div>
   );
 }
 const sel = "h-11 rounded-xl border border-input bg-card px-3 text-sm";
+
+function AdminOverview() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["me", "admin", "dashboard-details"],
+    queryFn: async () => {
+      const since = new Date(Date.now() - 30 * 864e5).toISOString();
+      const [businesses, events] = await Promise.all([
+        supabase.from("businesses").select("id,name,city,category,status,created_at").order("created_at", { ascending: false }),
+        supabase.from("business_events").select("kind,created_at").gte("created_at", since).limit(10000),
+      ]);
+      if (businesses.error) throw businesses.error;
+      if (events.error) throw events.error;
+      return { businesses: businesses.data ?? [], events: events.data ?? [] };
+    },
+  });
+  const report = useMemo(() => {
+    const businesses = data?.businesses ?? [];
+    const events = data?.events ?? [];
+    const days: { key: string; day: string; cadastros: number; visualizacoes: number; contatos: number }[] = [];
+    for (let i = 29; i >= 0; i--) {
+      const date = new Date(Date.now() - i * 864e5);
+      const key = date.toISOString().slice(0, 10);
+      days.push({ key, day: date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), cadastros: 0, visualizacoes: 0, contatos: 0 });
+    }
+    for (const b of businesses) { const row = days.find((d) => d.key === b.created_at.slice(0, 10)); if (row) row.cadastros++; }
+    for (const event of events) { const row = days.find((d) => d.key === event.created_at.slice(0, 10)); if (!row) continue; if (event.kind === "view") row.visualizacoes++; if (["whatsapp", "phone", "website", "instagram"].includes(event.kind)) row.contatos++; }
+    const countBy = (key: "city" | "category") => Object.entries(businesses.reduce<Record<string, number>>((acc, b) => { const value = b[key] || "Não informado"; acc[value] = (acc[value] ?? 0) + 1; return acc; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, total]) => ({ name, total }));
+    return { days, cities: countBy("city"), categories: countBy("category"), views: events.filter((e) => e.kind === "view").length, contacts: events.filter((e) => ["whatsapp", "phone", "website", "instagram"].includes(e.kind)).length, recent: businesses.filter((b) => Date.now() - new Date(b.created_at).getTime() <= 30 * 864e5).length };
+  }, [data]);
+  if (isLoading) return <p className="text-muted-foreground">Carregando indicadores...</p>;
+  const max = Math.max(1, ...report.cities.map((x) => x.total), ...report.categories.map((x) => x.total));
+  return <div className="space-y-5">
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-2xl border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="h-4 w-4" /> Novos cadastros</div><p className="mt-2 text-3xl font-bold tabular-nums">{report.recent}</p><p className="text-xs text-muted-foreground">Últimos 30 dias</p></div>
+      <div className="rounded-2xl border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Eye className="h-4 w-4" /> Visualizações</div><p className="mt-2 text-3xl font-bold tabular-nums">{report.views}</p><p className="text-xs text-muted-foreground">Últimos 30 dias</p></div>
+      <div className="rounded-2xl border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><MousePointerClick className="h-4 w-4" /> Ações de contato</div><p className="mt-2 text-3xl font-bold tabular-nums">{report.contacts}</p><p className="text-xs text-muted-foreground">WhatsApp, telefone e links · 30 dias</p></div>
+    </div>
+    <div className="rounded-2xl border bg-card p-4"><h3 className="mb-3 font-semibold">Atividade nos últimos 30 dias</h3><div className="h-72"><ResponsiveContainer><BarChart data={report.days}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="day" fontSize={10} interval={4} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Bar dataKey="cadastros" name="Cadastros" fill="var(--brand-forest)" radius={3} /><Bar dataKey="visualizacoes" name="Visualizações" fill="var(--brand-coral)" radius={3} /><Bar dataKey="contatos" name="Contatos" fill="var(--brand-sun)" radius={3} /></BarChart></ResponsiveContainer></div></div>
+    <div className="grid gap-4 md:grid-cols-2">
+      {[[ "Estabelecimentos por cidade", report.cities ], [ "Estabelecimentos por categoria", report.categories ]].map(([title, rows]) => <div key={String(title)} className="rounded-2xl border bg-card p-4"><h3 className="mb-3 font-semibold">{title}</h3><div className="space-y-3">{(rows as {name:string;total:number}[]).length ? (rows as {name:string;total:number}[]).map((item) => <div key={item.name}><div className="mb-1 flex justify-between gap-2 text-sm"><span className="truncate">{item.name}</span><strong className="tabular-nums">{item.total}</strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(item.total / max) * 100}%` }} /></div></div>) : <p className="text-sm text-muted-foreground">Sem dados disponíveis.</p>}</div></div>)}
+    </div>
+  </div>;
+}
+
+
 
 function Businesses() {
   const qc = useQueryClient();
@@ -79,6 +125,7 @@ function Businesses() {
   const [report, setReport] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
   const { data = [], isLoading } = useQuery({
     queryKey: ["me", "admin", "businesses", f],
     queryFn: async () => {
@@ -96,6 +143,17 @@ function Businesses() {
     if (!term) return true;
     return [b.name, b.slug, getCategory(b.category)?.pt, getCity(b.city)?.name].some((value) => value?.toLocaleLowerCase("pt-BR").includes(term));
   });
+  const pendingVisible = visibleData.filter((b) => b.status === "em_analise");
+  const approveSelected = async () => {
+    const ids = selected.filter((id) => pendingVisible.some((b) => b.id === id));
+    if (!ids.length) return toast.error("Selecione estabelecimentos em análise.");
+    const { error } = await supabase.from("businesses").update({ status: "publicado", rejection_reason: null }).in("id", ids).eq("status", "em_analise");
+    if (error) return toast.error("Não foi possível aprovar os selecionados.");
+    toast.success(`${ids.length} estabelecimento(s) aprovado(s).`);
+    setSelected([]);
+    qc.invalidateQueries({ queryKey: ["me", "admin"] });
+    qc.invalidateQueries({ queryKey: ["businesses"] });
+  };
   const update = async (id: string, patch: Record<string, unknown>, msg: string) => {
     const { error } = await supabase.from("businesses").update(patch as never).eq("id", id);
     if (error) return toast.error("Falha na ação.");
@@ -122,17 +180,17 @@ function Businesses() {
         </select>
         </div>
       </div>
-      {!isLoading && <p className="text-sm text-muted-foreground">Mostrando {visibleData.length} de {data.length} estabelecimento(s).</p>}
+      {!isLoading && <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">Mostrando {visibleData.length} de {data.length} estabelecimento(s).</p><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => setSelected(pendingVisible.map((b) => b.id))} disabled={!pendingVisible.length}>Selecionar pendentes ({pendingVisible.length})</Button><Button size="sm" variant="accent" onClick={approveSelected} disabled={!selected.length}><CheckSquare className="mr-1 h-4 w-4" /> Aprovar selecionados ({selected.length})</Button><Button size="sm" variant="ghost" onClick={() => setSelected([])} disabled={!selected.length}>Limpar</Button></div></div>}
       {isLoading ? <p className="text-muted-foreground">Carregando...</p> : visibleData.length === 0 ? <p className="rounded-2xl bg-card p-6 text-center text-muted-foreground">Nenhum negócio encontrado com esses filtros.</p> : (
         <ul className="space-y-3">
           {visibleData.map((b) => (
             <li key={b.id} className="rounded-2xl bg-card p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-start gap-3"><input type="checkbox" aria-label={`Selecionar ${b.name} para aprovação em lote`} className="mt-1 h-4 w-4 accent-primary" checked={selected.includes(b.id)} disabled={b.status !== "em_analise"} onChange={(e) => setSelected((prev) => e.target.checked ? [...prev, b.id] : prev.filter((id) => id !== b.id))} /><div className="min-w-0">
                   <p className="font-semibold">{b.name} {b.is_sample && <span className="text-xs text-muted-foreground">(exemplo)</span>}</p>
                   <p className="text-sm text-muted-foreground">{getCategory(b.category)?.pt} · {getCity(b.city)?.name} · {b.status} {b.verified && "· verificado"}</p>
                   {b.rejection_reason && <p className="text-sm text-destructive">Motivo: {b.rejection_reason}</p>}
-                </div>
+                </div></div>
                 <select aria-label="Alterar plano" className={sel} value={b.plan} onChange={(e) => update(b.id, { plan: e.target.value }, "Plano alterado.")}>
                   <option value="gratuito">Gratuito</option><option value="destaque">Padrão</option><option value="premium">Destaque</option>
                 </select>
