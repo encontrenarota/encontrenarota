@@ -7,6 +7,7 @@ create table if not exists public.commercial_banners (
   image_url text not null,
   storage_path text,
   target_url text not null,
+  whatsapp text,
   position integer not null default 1,
   starts_at date not null default current_date,
   expires_at date not null,
