@@ -20,11 +20,14 @@ type BannerForm = {
   image_url: string;
   storage_path: string | null;
 };
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const today = () => {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Maceio", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return value("year") + "-" + value("month") + "-" + value("day");
+};
 const datePlus30 = () => {
-  const date = new Date();
-  date.setDate(date.getDate() + 30);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [year, month, day] = today().split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 30)).toISOString().slice(0, 10);
 };
 const emptyForm = (): BannerForm => ({
   title: "", description: "", category: "hospedagem", target_url: "/planos", whatsapp: "",
