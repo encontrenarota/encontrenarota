@@ -9,12 +9,12 @@ export const Route = createFileRoute("/categoria/$categoria")({
     const cat = getCategory(params.categoria);
     if (!cat) throw notFound();
     await context.queryClient.ensureQueryData(businessesQuery);
-    return { name: cat.pt, intro: cat.intro };
+    return { name: cat.pt, intro: cat.intro, slug: cat.slug };
   },
   head: ({ loaderData }) => {
     const t = loaderData ? `${loaderData.name} na Rota dos Milagres - Encontre na Rota` : "Categoria - Encontre na Rota";
     const d = loaderData?.intro ?? "Categorias da Rota Ecológica dos Milagres.";
-    return { meta: [{ title: t }, { name: "description", content: d }, { property: "og:title", content: t }, { property: "og:description", content: d }] };
+    return { meta: [{ title: t }, { name: "description", content: d }, { property: "og:title", content: t }, { property: "og:description", content: d }], links: loaderData ? [{ rel: "canonical", href: `/categoria/${loaderData.slug}` }] : [] };
   },
   component: Page,
 });
