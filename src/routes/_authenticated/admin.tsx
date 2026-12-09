@@ -8,7 +8,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
-import { AlertCircle, Building2, FileText, Image, KeyRound, Layers3, MessageSquare, PackagePlus, Pencil, Search, ShieldCheck, Users, X, BarChart3, Eye, MousePointerClick, TrendingUp, CheckSquare } from "lucide-react";
+import { AlertCircle, Building2, FileText, Image, KeyRound, Layers3, MessageSquare, Megaphone, PackagePlus, Pencil, Search, ShieldCheck, Users, X, BarChart3, Eye, MousePointerClick, TrendingUp, CheckSquare } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
@@ -44,7 +44,7 @@ function Page() {
   const groups = [
     { title: "Operação", items: [{ id: "visao", label: "Visão geral", icon: BarChart3, count: undefined }, { id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "usuarios", label: "Usuários", icon: Users, count: undefined }] },
     { title: "Negócios", items: [{ id: "planos", label: "Planos e comercial", icon: TrendingUp, count: undefined }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
-    { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }, { id: "banners", label: "Banners comerciais", icon: Image, count: undefined }] },
+    { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }, { id: "banners", label: "Banners comerciais", icon: Megaphone, count: undefined }] },
     { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus, count: undefined }, { id: "senha", label: "Segurança", icon: KeyRound, count: undefined }] },
   ] as const;
   return (
