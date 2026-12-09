@@ -13,6 +13,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
 import { AdminBranding } from "@/components/AdminBranding";
+import { AdminBanners } from "@/components/AdminBanners";
 import { AdminImport } from "@/components/AdminImport";
 import { AdminBusinessActions } from "@/components/AdminBusinessActions";
 import { Edit, Photos, type B } from "./painel";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "planos" | "usuarios" | "subcategorias" | "paginas" | "logomarcas" | "importar" | "senha">("visao");
+  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "planos" | "usuarios" | "subcategorias" | "paginas" | "logomarcas" | "banners" | "importar" | "senha">("visao");
   const { data: stats } = useQuery({
     queryKey: ["me", "admin", "overview"],
     enabled: isAdmin,
@@ -43,7 +44,7 @@ function Page() {
   const groups = [
     { title: "Operação", items: [{ id: "visao", label: "Visão geral", icon: BarChart3, count: undefined }, { id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "usuarios", label: "Usuários", icon: Users, count: undefined }] },
     { title: "Negócios", items: [{ id: "planos", label: "Planos e comercial", icon: TrendingUp, count: undefined }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
-    { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }] },
+    { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }, { id: "banners", label: "Banners comerciais", icon: Image, count: undefined }] },
     { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus, count: undefined }, { id: "senha", label: "Segurança", icon: KeyRound, count: undefined }] },
   ] as const;
   return (
@@ -70,7 +71,7 @@ function Page() {
       </section>
       <section className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><h2 className="text-xl font-semibold">{groups.map((g) => g.items.find((item) => item.id === tab)).find((item) => item !== undefined)?.label}</h2>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
-        {tab === "visao" && <AdminOverview />}{tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "planos" && <AdminPlans />}{tab === "usuarios" && <AdminUsers />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
+        {tab === "visao" && <AdminOverview />}{tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "planos" && <AdminPlans />}{tab === "usuarios" && <AdminUsers />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "banners" && <AdminBanners />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
       </section>
     </div>
   );
