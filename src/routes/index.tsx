@@ -81,7 +81,9 @@ function CommercialBannerCarousel() {
   const { data: liveBanners, isError } = useQuery({
     queryKey: ["public-commercial-banners"],
     queryFn: async () => {
-      const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const dateParts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Maceio", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      const part = (type: string) => dateParts.find((item) => item.type === type)?.value ?? "";
+      const localToday = part("year") + "-" + part("month") + "-" + part("day");
       const { data, error } = await supabase.from("commercial_banners")
         .select("id,title,description,category,image_url,target_url,position,is_demo")
         .eq("status", "active").lte("starts_at", localToday).gte("expires_at", localToday)
