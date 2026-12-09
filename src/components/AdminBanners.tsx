@@ -117,7 +117,9 @@ export function AdminBanners() {
         imageUrl = publicResult.data.publicUrl;
         storagePath = uploadedPath;
       }
+      const convertingDemo = !!editing && data.some((banner) => banner.id === editing && banner.is_demo);
       const payload = {
+        ...(convertingDemo ? { status: "pending", paid_at: null } : {}),
         title: form.title.trim(), description: form.description.trim() || null,
         category: form.category, target_url: form.target_url.trim(), whatsapp: form.whatsapp.trim() || null, position,
         starts_at: form.starts_at, expires_at: form.expires_at,
