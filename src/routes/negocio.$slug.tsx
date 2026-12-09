@@ -52,7 +52,7 @@ export const Route = createFileRoute("/negocio/$slug")({
       ...(b.reviewCount ? { aggregateRating: { "@type": "AggregateRating", ratingValue: b.rating.toFixed(1), reviewCount: b.reviewCount } } : {}),
       url: `${origin}/negocio/${b.slug}`,
     };
-    return { meta, scripts: [{ type: "application/ld+json", children: JSON.stringify(ld) }] };
+    return { meta, links: [{ rel: "canonical", href: `${origin}/negocio/${b.slug}` }], scripts: [{ type: "application/ld+json", children: JSON.stringify(ld) }] };
   },
   component: Page,
   notFoundComponent: () => (
