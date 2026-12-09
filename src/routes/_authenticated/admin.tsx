@@ -38,9 +38,9 @@ function Page() {
   if (loading) return <p className="p-10 text-muted-foreground">Carregando...</p>;
   if (!isAdmin) return <div className="mx-auto max-w-md px-4 py-16 text-center"><h1 className="text-2xl font-bold">Acesso restrito</h1><p className="mt-2 text-muted-foreground">Esta área é só para administradores.</p></div>;
   const groups = [
-    { title: "Operação", items: [{ id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "interessados", label: "Interessados", icon: Users }] },
-    { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3 }, { id: "paginas", label: "Termos e privacidade", icon: FileText }, { id: "logomarcas", label: "Logomarcas", icon: Image }] },
-    { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus }, { id: "senha", label: "Segurança", icon: KeyRound }] },
+    { title: "Operação", items: [{ id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
+    { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }] },
+    { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus, count: undefined }, { id: "senha", label: "Segurança", icon: KeyRound, count: undefined }] },
   ] as const;
   return (
     <div className="mx-auto max-w-7xl space-y-7 px-4 py-8">
