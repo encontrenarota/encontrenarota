@@ -80,9 +80,11 @@ begin
   get diagnostics affected = row_count;
   return affected;
 end;
-$$;
+$;
 
-do $$
+revoke all on function public.expire_commercial_banners() from public, anon, authenticated;
+
+do $
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid)
