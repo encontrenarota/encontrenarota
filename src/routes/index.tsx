@@ -93,15 +93,23 @@ function CommercialBannerCarousel() {
     },
     staleTime: 60_000,
   });
-  const banners = isError ? DEMO_COMMERCIAL_BANNERS : (liveBanners ?? []).map((item) => ({
-    id: item.id,
-    eyebrow: item.is_demo ? "EXEMPLO DE PUBLICIDADE" : "PUBLICIDADE · " + (({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] ?? "OUTRAS OPORTUNIDADES"),
-    title: item.title,
-    description: item.description ?? "",
-    image: item.image_url,
-    alt: item.title,
-    href: item.target_url,
-  }));
+  const banners = useMemo(() => {
+    const items = isError ? [...DEMO_COMMERCIAL_BANNERS] : (liveBanners ?? []).map((item) => ({
+      id: item.id,
+      eyebrow: item.is_demo ? "EXEMPLO DE PUBLICIDADE" : "PUBLICIDADE · " + (({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] ?? "OUTRAS OPORTUNIDADES"),
+      title: item.title,
+      description: item.description ?? "",
+      image: item.image_url,
+      alt: item.title,
+      href: item.target_url,
+    }));
+    // Embaralha uma vez por carregamento da página, sem alterar a ordem salva no painel.
+    for (let index = items.length - 1; index > 0; index--) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [items[index], items[randomIndex]] = [items[randomIndex], items[index]];
+    }
+    return items;
+  }, [isError, liveBanners]);
   const [active, setActive] = useState(0);
   useEffect(() => {
     if (banners.length < 2) return;
