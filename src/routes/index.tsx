@@ -93,7 +93,7 @@ function CommercialBannerCarousel() {
   });
   const banners = isError ? DEMO_COMMERCIAL_BANNERS : (liveBanners ?? []).map((item) => ({
     id: item.id,
-    eyebrow: "PUBLICIDADE · " + ({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] || "PUBLICIDADE",
+    eyebrow: "PUBLICIDADE · " + (({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] ?? "OUTRAS OPORTUNIDADES"),
     title: item.title,
     description: item.description ?? "",
     image: item.image_url,
