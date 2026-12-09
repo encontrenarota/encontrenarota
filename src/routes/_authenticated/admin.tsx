@@ -290,19 +290,21 @@ function Reports() {
 
 function AdminPlans() {
   const qc = useQueryClient();
-  const [businessId, setBusinessId] = useState("");
-  const [plan, setPlan] = useState<"destaque" | "premium">("destaque");
+  const [selectedId, setSelectedId] = useState("");
+  const [search, setSearch] = useState("");
+  const [plan, setPlan] = useState("Básico");
   const [amount, setAmount] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [paidAt, setPaidAt] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [saving, setSaving] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["me", "admin", "commercial"],
     queryFn: async () => {
       const [businesses, leads, subscriptions] = await Promise.all([
-        supabase.from("businesses").select("id,name,plan,status,whatsapp,created_at").order("name"),
+        supabase.from("businesses").select("id,name,plan,status,whatsapp,city,created_at").order("name"),
         supabase.from("plan_interests").select("*").order("created_at", { ascending: false }),
-        supabase.from("business_plan_subscriptions").select("*, business:businesses(id,name,slug,status,whatsapp)").order("expires_at", { ascending: true }),
+        supabase.from("business_plan_subscriptions").select("*").order("created_at", { ascending: false }),
       ]);
       if (businesses.error) throw businesses.error;
       if (leads.error) throw leads.error;
@@ -313,60 +315,92 @@ function AdminPlans() {
   const businesses = data?.businesses ?? [];
   const leads = data?.leads ?? [];
   const subscriptions = data?.subscriptions ?? [];
-  const plans = [{ id: "gratuito", name: "Gratuito" }, { id: "destaque", name: "Padrão" }, { id: "premium", name: "Destaque" }];
   const today = new Date().toISOString().slice(0, 10);
   const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-  const selectedBusiness = businesses.find((b) => b.id === businessId);
+  const selectedBusiness = businesses.find((b) => b.id === selectedId);
+  const selectedSubscription = subscriptions.find((s: any) => s.business_id === selectedId);
+  const planOptions = Array.from(new Set(["TGatas", "Ouro", "Prata", "Bronze", "Básico", "gratuito", "destaque", "premium", ...businesses.map((b) => b.plan).filter(Boolean)]));
+  const filteredBusinesses = businesses.filter((b) => (b.name + " " + b.city + " " + b.plan).toLowerCase().includes(search.toLowerCase()));
   const openWhatsApp = (phone: string, message: string) => {
-    const number = phone.replace(/\D/g, "");
+    const number = (phone || "").replace(/\D/g, "");
     if (!number) return toast.error("Cadastre o WhatsApp do responsável para abrir a conversa.");
     window.open("https://wa.me/" + (number.startsWith("55") ? number : "55" + number) + "?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
   };
-  const savePayment = async () => {
-    if (!businessId || !expiresAt) return toast.error("Selecione o estabelecimento e a data de vencimento.");
-    if (expiresAt <= today) return toast.error("A data de vencimento deve ser futura.");
+  const selectBusiness = (b: any) => {
+    const sub = subscriptions.find((s: any) => s.business_id === b.id);
+    setSelectedId(b.id);
+    setPlan(sub?.plan || b.plan || "Básico");
+    setAmount(sub?.amount == null ? "" : String(sub.amount).replace(".", ","));
+    setWhatsapp(sub?.whatsapp || b.whatsapp || "");
+    setPaidAt(sub?.paid_at ? new Date(sub.paid_at).toISOString().slice(0, 10) : "");
+    setExpiresAt(sub?.expires_at || "");
+  };
+  const saveDetails = async () => {
+    if (!selectedBusiness || !expiresAt || !paidAt) return toast.error("Informe a data do pagamento e o vencimento.");
     setSaving(true);
-    const { error } = await supabase.from("business_plan_subscriptions").insert({
-      business_id: businessId, plan, amount: amount ? Number(amount.replace(",", ".")) : null,
-      whatsapp: whatsapp.trim() || selectedBusiness?.whatsapp || null, expires_at: expiresAt, paid_at: new Date().toISOString(),
-    });
-    if (error) { setSaving(false); return toast.error("Falha ao registrar. Verifique se a migração 0007 foi aplicada."); }
-    const { error: businessError } = await supabase.from("businesses").update({ plan, status: "publicado", rejection_reason: null }).eq("id", businessId);
+    const payload = { plan, amount: amount ? Number(amount.replace(",", ".")) : null, whatsapp: whatsapp.trim() || null, paid_at: new Date(paidAt + "T12:00:00").toISOString(), expires_at: expiresAt };
+    const result = selectedSubscription
+      ? await supabase.from("business_plan_subscriptions").update(payload).eq("id", selectedSubscription.id)
+      : await supabase.from("business_plan_subscriptions").insert({ ...payload, business_id: selectedId });
+    if (result.error) { setSaving(false); return toast.error("Não foi possível salvar. Verifique se a migração 0007 foi aplicada."); }
+    const { error: businessError } = await supabase.from("businesses").update({ plan }).eq("id", selectedId);
     setSaving(false);
-    if (businessError) return toast.error("Pagamento registrado, mas não foi possível publicar o anúncio.");
-    toast.success("Pagamento confirmado. Plano liberado e anúncio publicado.");
-    setBusinessId(""); setAmount(""); setWhatsapp(""); setExpiresAt("");
+    if (businessError) return toast.error("Dados comerciais salvos, mas não foi possível atualizar o plano do anúncio.");
+    toast.success("Controle comercial atualizado.");
     await qc.invalidateQueries({ queryKey: ["me", "admin"] });
     await qc.invalidateQueries({ queryKey: ["businesses"] });
   };
-  if (isLoading) return <p className="text-muted-foreground">Carregando dados comerciais...</p>;
+  const registerPayment = async () => {
+    if (!selectedBusiness || !expiresAt || !paidAt) return toast.error("Informe a data do pagamento e o vencimento.");
+    if (expiresAt < today) return toast.error("Para liberar o anúncio, informe um vencimento de hoje em diante.");
+    setSaving(true);
+    const payload = { business_id: selectedId, plan, amount: amount ? Number(amount.replace(",", ".")) : null, whatsapp: whatsapp.trim() || selectedBusiness.whatsapp || null, paid_at: new Date(paidAt + "T12:00:00").toISOString(), expires_at: expiresAt };
+    const result = await supabase.from("business_plan_subscriptions").insert(payload);
+    if (result.error) { setSaving(false); return toast.error("Falha ao registrar o pagamento. Verifique a migração 0007."); }
+    const { error } = await supabase.from("businesses").update({ plan, status: "publicado", rejection_reason: null }).eq("id", selectedId);
+    setSaving(false);
+    if (error) return toast.error("Pagamento registrado, mas não foi possível publicar o anúncio.");
+    toast.success("Pagamento confirmado e anúncio publicado.");
+    await qc.invalidateQueries({ queryKey: ["me", "admin"] });
+    await qc.invalidateQueries({ queryKey: ["businesses"] });
+    const sub = (await supabase.from("business_plan_subscriptions").select("*").eq("business_id", selectedId).order("created_at", { ascending: false }).limit(1)).data?.[0];
+    if (sub) { setPaidAt(new Date(sub.paid_at).toISOString().slice(0, 10)); setExpiresAt(sub.expires_at); }
+  };
+  if (isLoading) return <p className="text-muted-foreground">Carregando anúncios e dados comerciais...</p>;
   const latest = (s: any) => s.created_at === subscriptions.filter((x: any) => x.business_id === s.business_id).reduce((v: string, x: any) => x.created_at > v ? x.created_at : v, "");
-  const currentRows = subscriptions.filter((s: any) => s.business && s.expires_at >= today && latest(s));
-  const dueToday = currentRows.filter((s: any) => s.expires_at === today);
-  const dueSoon = currentRows.filter((s: any) => s.expires_at > today && s.expires_at <= soon);
-  const expired = subscriptions.filter((s: any) => s.expires_at < today && latest(s));
-  const renewalText = (name: string, date: string) => "🎉 Renovação confirmada – Encontre na Rota!\n\nOlá! Seu pagamento foi confirmado e seu anúncio foi renovado com sucesso!\n\n📍 Estabelecimento: " + name + "\n📅 Novo vencimento: " + new Date(date + "T12:00:00").toLocaleDateString("pt-BR") + "\n✅ Status: Anúncio ativo e publicado.\n\nAgradecemos por continuar com o Encontre na Rota! Será um prazer seguir ajudando seu negócio a ser encontrado por mais clientes.\n\nEncontre na Rota – Seu negócio no caminho de novos clientes!";
+  const latestSubscriptions = subscriptions.filter((s: any) => latest(s));
+  const dueToday = latestSubscriptions.filter((s: any) => s.expires_at === today);
+  const dueSoon = latestSubscriptions.filter((s: any) => s.expires_at > today && s.expires_at <= soon);
+  const expired = latestSubscriptions.filter((s: any) => s.expires_at < today);
   const chargeText = (name: string) => "Olá! Tudo bem? O prazo do seu anúncio " + name + " no Encontre na Rota vence hoje. Gostaria de renovar seu plano para continuar com seu estabelecimento publicado? Se tiver interesse, posso enviar os dados para pagamento via Pix.";
-  const rows = (items: any[], empty: string) => items.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Estabelecimento</th><th className="p-2">Plano</th><th className="p-2">Vencimento</th><th className="p-2">Valor</th><th className="p-2">Ação</th></tr></thead><tbody>{items.map((s) => <tr key={s.id} className="border-b last:border-0"><td className="p-2 font-medium">{s.business?.name}</td><td className="p-2">{s.plan === "premium" ? "Destaque" : "Padrão"}</td><td className="p-2">{new Date(s.expires_at + "T12:00:00").toLocaleDateString("pt-BR")}</td><td className="p-2">{s.amount == null ? "—" : Number(s.amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td className="p-2"><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => openWhatsApp(s.whatsapp || s.business?.whatsapp || "", chargeText(s.business?.name || "seu estabelecimento"))}>Cobrar pelo WhatsApp</Button><Button size="sm" variant="ghost" onClick={() => openWhatsApp(s.whatsapp || s.business?.whatsapp || "", renewalText(s.business?.name || "Seu estabelecimento", s.expires_at))}>Texto de renovação</Button></div></td></tr>)}</tbody></table></div> : <p className="py-3 text-sm text-muted-foreground">{empty}</p>;
+  const renewalText = (name: string, date: string) => "🎉 Renovação confirmada – Encontre na Rota!\n\nOlá! Seu pagamento foi confirmado e seu anúncio foi renovado com sucesso!\n\n📍 Estabelecimento: " + name + "\n📅 Novo vencimento: " + new Date(date + "T12:00:00").toLocaleDateString("pt-BR") + "\n✅ Status: Anúncio ativo e publicado.\n\nAgradecemos por continuar com o Encontre na Rota! Será um prazer seguir ajudando seu negócio a ser encontrado por mais clientes.\n\nEncontre na Rota – Seu negócio no caminho de novos clientes!";
+  const statusLabel = (b: any, s: any) => !s ? "Sem controle" : s.expires_at < today ? "Vencido" : s.expires_at === today ? "Vence hoje" : s.expires_at <= soon ? "Vencendo" : b.status === "publicado" ? "Ativo" : "Não publicado";
+  const statusClass = (label: string) => label === "Ativo" ? "bg-emerald-100 text-emerald-800" : label === "Vencido" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800";
+  const subscriptionRows = (items: any[], empty: string) => items.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Estabelecimento</th><th className="p-2">Plano</th><th className="p-2">Vencimento</th><th className="p-2">Ação</th></tr></thead><tbody>{items.map((s) => { const b = businesses.find((x) => x.id === s.business_id); return <tr key={s.id} className="border-b"><td className="p-2">{b?.name || "Estabelecimento"}</td><td className="p-2">{s.plan}</td><td className="p-2">{new Date(s.expires_at + "T12:00:00").toLocaleDateString("pt-BR")}</td><td className="p-2"><Button size="sm" variant="outline" onClick={() => openWhatsApp(s.whatsapp || b?.whatsapp || "", chargeText(b?.name || "seu estabelecimento"))}>Cobrar pelo WhatsApp</Button></td></tr>; })}</tbody></table></div> : <p className="py-2 text-sm text-muted-foreground">{empty}</p>;
   return <div className="space-y-5">
-    <div className="grid gap-3 sm:grid-cols-3">{plans.map((p) => <div key={p.id} className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Plano {p.name}</p><p className="mt-1 text-3xl font-bold tabular-nums">{businesses.filter((b) => b.plan === p.id).length}</p><p className="text-xs text-muted-foreground">Estabelecimentos cadastrados</p></div>)}</div>
-    <div className="space-y-3 rounded-2xl border bg-card p-4"><div><h3 className="font-semibold">Confirmar pagamento Pix e liberar anúncio</h3><p className="text-sm text-muted-foreground">Preencha somente depois de conferir o recebimento. A confirmação é manual.</p></div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Estabelecimento<select className={sel + " mt-1 w-full"} value={businessId} onChange={(e) => { setBusinessId(e.target.value); setWhatsapp(businesses.find((b) => b.id === e.target.value)?.whatsapp ?? ""); }}><option value="">Selecione...</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-        <label className="text-sm">Plano<select className={sel + " mt-1 w-full"} value={plan} onChange={(e) => setPlan(e.target.value as "destaque" | "premium")}><option value="destaque">Padrão</option><option value="premium">Destaque</option></select></label>
-        <label className="text-sm">Valor recebido (R$)<input className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" inputMode="decimal" placeholder="Ex.: 49,90" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-        <label className="text-sm">WhatsApp do responsável<input className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" placeholder="DDD + número" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} /></label>
-        <label className="text-sm sm:col-span-2">Data de vencimento<input type="date" min={today} className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></label>
-      </div>
-      <Button variant="accent" onClick={savePayment} disabled={saving || !businessId || !expiresAt}>{saving ? "Registrando..." : "Confirmar pagamento e publicar anúncio"}</Button>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Todos os anúncios</p><p className="mt-1 text-3xl font-bold">{businesses.length}</p></div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Vencendo em 7 dias</p><p className="mt-1 text-3xl font-bold">{dueToday.length + dueSoon.length}</p></div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Vencidos</p><p className="mt-1 text-3xl font-bold">{expired.length}</p></div>
     </div>
-    <div className="rounded-2xl border bg-card p-4"><div className="flex flex-wrap justify-between gap-2"><div><h3 className="font-semibold">Vencimentos</h3><p className="text-sm text-muted-foreground">Você clica para abrir o WhatsApp; nenhuma cobrança é enviada automaticamente.</p></div><span className="text-sm text-muted-foreground">{currentRows.length} planos ativos</span></div>
-      <div className="mt-4 space-y-4"><section><h4 className="mb-2 font-medium">Vencem hoje ({dueToday.length})</h4>{rows(dueToday, "Nenhum vencimento para hoje.")}</section><section><h4 className="mb-2 font-medium">Próximos 7 dias ({dueSoon.length})</h4>{rows(dueSoon, "Nenhum vencimento nos próximos 7 dias.")}</section><section><h4 className="mb-2 font-medium">Vencidos ({expired.length})</h4>{rows(expired, "Nenhum plano vencido.")}</section></div>
-    </div>
-    <div className="rounded-2xl border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Interesse comercial</h3><p className="text-sm text-muted-foreground">Solicitações recebidas para os planos pagos.</p></div><span className="text-2xl font-bold tabular-nums">{leads.length}</span></div>
-      {leads.length ? <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Plano</th><th className="p-2">Interessados</th><th className="p-2">Último contato</th></tr></thead><tbody>{plans.filter((p) => p.id !== "gratuito").map((p) => { const items = leads.filter((l) => l.plan === p.id); return <tr key={p.id} className="border-b last:border-0"><td className="p-2">{p.name}</td><td className="p-2 tabular-nums">{items.length}</td><td className="p-2">{items[0] ? new Date(items[0].created_at).toLocaleDateString("pt-BR") : "—"}</td></tr>; })}</tbody></table></div> : <p className="mt-3 text-sm text-muted-foreground">Ainda não há interessados registrados.</p>}
-    </div>
-    <p className="text-xs text-muted-foreground">Ao vencer, o processo agendado despublica o anúncio sem apagar o cadastro. Os valores ficam a seu critério e podem ser preenchidos manualmente.</p>
+    <section className="rounded-2xl border bg-card p-4 space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-semibold">Listagem de anúncios</h3><p className="text-sm text-muted-foreground">Clique em um estabelecimento para editar plano, pagamento e vencimento.</p></div><input className="h-10 w-full max-w-xs rounded-xl border border-input bg-background px-3 text-sm" placeholder="Buscar nome, cidade ou plano..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+      <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">Estabelecimento</th><th className="p-2">Cidade</th><th className="p-2">WhatsApp</th><th className="p-2">Plano</th><th className="p-2">Vencimento</th><th className="p-2">Situação</th></tr></thead><tbody>{filteredBusinesses.map((b) => { const s = subscriptions.find((x: any) => x.business_id === b.id); const label = statusLabel(b, s); return <tr key={b.id} className={"border-b cursor-pointer hover:bg-muted/50 " + (selectedId === b.id ? "bg-muted" : "")} onClick={() => selectBusiness(b)}><td className="p-2 font-medium">{b.name}</td><td className="p-2">{b.city}</td><td className="p-2">{b.whatsapp || "—"}</td><td className="p-2">{s?.plan || b.plan || "Básico"}</td><td className="p-2">{s?.expires_at ? new Date(s.expires_at + "T12:00:00").toLocaleDateString("pt-BR") : "—"}</td><td className="p-2"><span className={"rounded-full px-2 py-1 text-xs " + statusClass(label)}>{label}</span></td></tr>; })}</tbody></table>{filteredBusinesses.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nenhum anúncio encontrado.</p>}</div>
+    </section>
+    {selectedBusiness && <section className="rounded-2xl border bg-card p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium uppercase tracking-wide text-primary">Editar anúncio</p><h3 className="text-xl font-semibold">{selectedBusiness.name}</h3><p className="text-sm text-muted-foreground">{selectedBusiness.city} · {selectedBusiness.status === "publicado" ? "Publicado" : "Não publicado"}</p></div><Button size="sm" variant="ghost" onClick={() => setSelectedId("")}>Fechar</Button></div>
+      <div className="rounded-xl border bg-muted/30 p-4 space-y-3"><h4 className="font-semibold">Controle de Plano e Vencimentos</h4><div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Plano<select className={sel + " mt-1 w-full"} value={plan} onChange={(e) => setPlan(e.target.value)}>{planOptions.map((p) => <option key={p} value={p}>{p}</option>)}</select></label>
+        <label className="text-sm">WhatsApp para cobrança<input className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="DDD + número" /></label>
+        <label className="text-sm">Data do último pagamento<input type="date" className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} /></label>
+        <label className="text-sm">Valor do último pagamento (R$)<input className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Ex.: 70,00" /></label>
+        <label className="text-sm sm:col-span-2">Data de vencimento<input type="date" className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></label>
+      </div><div className="flex flex-wrap gap-2"><Button onClick={saveDetails} disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</Button><Button variant="accent" onClick={registerPayment} disabled={saving}>{saving ? "Registrando..." : "Confirmar novo Pix e renovar"}</Button><Button variant="outline" onClick={() => openWhatsApp(whatsapp || selectedBusiness.whatsapp || "", chargeText(selectedBusiness.name))}>Cobrar pelo WhatsApp</Button><Button variant="outline" onClick={() => expiresAt && openWhatsApp(whatsapp || selectedBusiness.whatsapp || "", renewalText(selectedBusiness.name, expiresAt))}>Enviar confirmação de renovação</Button></div></div>
+      <p className="text-xs text-muted-foreground">Salvar alterações atualiza os dados do controle comercial. Use “Confirmar novo Pix e renovar” somente depois de conferir o recebimento; essa ação registra um novo pagamento e publica o anúncio.</p>
+    </section>}
+    <section className="rounded-2xl border bg-card p-4 space-y-4"><h3 className="font-semibold">Acompanhamento de vencimentos</h3><div><h4 className="mb-2 text-sm font-medium">Vencem hoje ({dueToday.length})</h4>{subscriptionRows(dueToday, "Nenhum vencimento hoje.")}</div><div><h4 className="mb-2 text-sm font-medium">Próximos 7 dias ({dueSoon.length})</h4>{subscriptionRows(dueSoon, "Nenhum vencimento nos próximos 7 dias.")}</div><div><h4 className="mb-2 text-sm font-medium">Vencidos ({expired.length})</h4>{subscriptionRows(expired, "Nenhum plano vencido.")}</div></section>
+    <section className="rounded-2xl border bg-card p-4"><h3 className="font-semibold">Interesse comercial</h3><p className="text-sm text-muted-foreground">{leads.length} solicitações recebidas para os planos pagos.</p></section>
+    <p className="text-xs text-muted-foreground">A cobrança e a confirmação são abertas no WhatsApp para você revisar e enviar. A despublicação automática depende da aplicação da migração 0007 e da ativação do agendamento no banco.</p>
   </div>;
 }
 
