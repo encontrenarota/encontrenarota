@@ -43,6 +43,47 @@ export type Database = {
           },
         ]
       }
+      business_plan_subscriptions: {
+        Row: {
+          amount: number | null
+          business_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          paid_at: string
+          plan: string
+          whatsapp: string | null
+        }
+        Insert: {
+          amount?: number | null
+          business_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          paid_at?: string
+          plan: string
+          whatsapp?: string | null
+        }
+        Update: {
+          amount?: number | null
+          business_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          paid_at?: string
+          plan?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_plan_subscriptions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_photos: {
         Row: {
           business_id: string
