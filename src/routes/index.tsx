@@ -83,7 +83,7 @@ function CommercialBannerCarousel() {
     queryFn: async () => {
       const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       const { data, error } = await supabase.from("commercial_banners")
-        .select("id,title,description,category,image_url,target_url,position")
+        .select("id,title,description,category,image_url,target_url,position,is_demo")
         .eq("status", "active").lte("starts_at", localToday).gte("expires_at", localToday)
         .order("position", { ascending: true });
       if (error) throw error;
@@ -93,7 +93,7 @@ function CommercialBannerCarousel() {
   });
   const banners = isError ? DEMO_COMMERCIAL_BANNERS : (liveBanners ?? []).map((item) => ({
     id: item.id,
-    eyebrow: "PUBLICIDADE · " + (({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] ?? "OUTRAS OPORTUNIDADES"),
+    eyebrow: item.is_demo ? "EXEMPLO DE PUBLICIDADE" : "PUBLICIDADE · " + (({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] ?? "OUTRAS OPORTUNIDADES"),
     title: item.title,
     description: item.description ?? "",
     image: item.image_url,
