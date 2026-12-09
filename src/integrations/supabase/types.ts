@@ -70,6 +70,7 @@ export type Database = {
           target_url?: string
           title?: string
           updated_at?: string
+          whatsapp?: string | null
         }
         Relationships: []
       }
