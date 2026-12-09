@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
@@ -67,7 +69,7 @@ function Page() {
         </div>
       </section>
       <section className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><h2 className="text-xl font-semibold">{groups.flatMap((g) => g.items).find((item) => item.id === tab)?.label}</h2>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><h2 className="text-xl font-semibold">{groups.map((g) => g.items.find((item) => item.id === tab)).find((item) => item !== undefined)?.label}</h2>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
         {tab === "visao" && <AdminOverview />}{tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "planos" && <AdminPlans />}{tab === "usuarios" && <AdminUsers />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
       </section>
     </div>
@@ -288,7 +290,33 @@ function Reports() {
 }
 
 
+// Migration 0007 is optional in deployed databases; keep its types local while
+// preserving the existing client, session, and missing-table fallback.
+type PlanSubscription = {
+  id: string;
+  business_id: string;
+  plan: string;
+  amount: number | null;
+  whatsapp: string | null;
+  paid_at: string;
+  expires_at: string;
+  created_at: string;
+};
+type CommercialDatabase = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Tables"> & {
+    Tables: Database["public"]["Tables"] & {
+      business_plan_subscriptions: {
+        Row: PlanSubscription;
+        Insert: Pick<PlanSubscription, "business_id" | "plan" | "expires_at"> & Partial<Omit<PlanSubscription, "business_id" | "plan" | "expires_at">>;
+        Update: Partial<PlanSubscription>;
+        Relationships: [];
+      };
+    };
+  };
+};
+
 function AdminPlans() {
+  const commercialClient = supabase as unknown as SupabaseClient<CommercialDatabase>;
   const qc = useQueryClient();
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
@@ -317,7 +345,7 @@ function AdminPlans() {
       // Se as tabelas comerciais ainda não existirem, não esconda os anúncios.
       const [leadsResult, subscriptionsResult] = await Promise.all([
         supabase.from("plan_interests").select("*").order("created_at", { ascending: false }),
-        supabase.from("business_plan_subscriptions").select("*").order("created_at", { ascending: false }),
+        commercialClient.from("business_plan_subscriptions").select("*").order("created_at", { ascending: false }),
       ]);
       return {
         businesses: allBusinesses,
@@ -354,7 +382,7 @@ function AdminPlans() {
     if (!expiresAt || !paidAt) return toast.error("Informe a data do pagamento e o vencimento.");
     setSaving(true);
     const payload = { plan, amount: amount ? Number(amount.replace(",", ".")) : null, whatsapp: whatsapp.trim() || null, paid_at: new Date(paidAt + "T12:00:00").toISOString(), expires_at: expiresAt };
-    const result = await supabase.from("business_plan_subscriptions").update(payload).eq("id", selectedSubscription.id);
+    const result = await commercialClient.from("business_plan_subscriptions").update(payload).eq("id", selectedSubscription.id);
     if (result.error) { setSaving(false); return toast.error("Não foi possível salvar. Verifique se a migração 0007 foi aplicada."); }
     const { error: businessError } = await supabase.from("businesses").update({ plan }).eq("id", selectedId);
     setSaving(false);
@@ -368,7 +396,7 @@ function AdminPlans() {
     if (expiresAt < today) return toast.error("Para liberar o anúncio, informe um vencimento de hoje em diante.");
     setSaving(true);
     const payload = { business_id: selectedId, plan, amount: amount ? Number(amount.replace(",", ".")) : null, whatsapp: whatsapp.trim() || selectedBusiness.whatsapp || null, paid_at: new Date(paidAt + "T12:00:00").toISOString(), expires_at: expiresAt };
-    const result = await supabase.from("business_plan_subscriptions").insert(payload);
+    const result = await commercialClient.from("business_plan_subscriptions").insert(payload);
     if (result.error) { setSaving(false); return toast.error("Falha ao registrar o pagamento. Verifique a migração 0007."); }
     const { error } = await supabase.from("businesses").update({ plan, status: "publicado", rejection_reason: null }).eq("id", selectedId);
     setSaving(false);
@@ -376,7 +404,7 @@ function AdminPlans() {
     toast.success("Pagamento confirmado e anúncio publicado.");
     await qc.invalidateQueries({ queryKey: ["me", "admin"] });
     await qc.invalidateQueries({ queryKey: ["businesses"] });
-    const sub = (await supabase.from("business_plan_subscriptions").select("*").eq("business_id", selectedId).order("created_at", { ascending: false }).limit(1)).data?.[0];
+    const sub = (await commercialClient.from("business_plan_subscriptions").select("*").eq("business_id", selectedId).order("created_at", { ascending: false }).limit(1)).data?.[0];
     if (sub) { setPaidAt(new Date(sub.paid_at).toISOString().slice(0, 10)); setExpiresAt(sub.expires_at); }
   };
   if (isLoading) return <p className="text-muted-foreground">Carregando anúncios e dados comerciais...</p>;
@@ -409,7 +437,7 @@ function AdminPlans() {
         <label className="text-sm sm:col-span-2">Data de vencimento<input type="date" className="mt-1 h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></label>
       </div><div className="flex flex-wrap gap-2"><Button onClick={saveDetails} disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</Button><Button variant="accent" onClick={registerPayment} disabled={saving}>{saving ? "Registrando..." : "Confirmar novo Pix e renovar"}</Button><Button variant="outline" onClick={() => openWhatsApp(whatsapp || selectedBusiness.whatsapp || "", chargeText(selectedBusiness.name))}>Cobrar pelo WhatsApp</Button><Button variant="outline" onClick={() => expiresAt && openWhatsApp(whatsapp || selectedBusiness.whatsapp || "", renewalText(selectedBusiness.name, expiresAt))}>Enviar confirmação de renovação</Button></div></div>
       <p className="text-xs text-muted-foreground">Salvar alterações atualiza os dados do controle comercial. Use “Confirmar novo Pix e renovar” somente depois de conferir o recebimento; essa ação registra um novo pagamento e publica o anúncio.</p>
-    </div></td></tr>}</Fragment>; })}{filteredBusinesses.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nenhum anúncio encontrado.</p>}</div>
+    </div></td></tr>}</Fragment>; })}{filteredBusinesses.length === 0 && <tr><td colSpan={6} className="py-6 text-center text-sm text-muted-foreground">Nenhum anúncio encontrado.</td></tr>}</tbody></table></div>
     </section>
 
     <section className="rounded-2xl border bg-card p-4 space-y-4"><h3 className="font-semibold">Acompanhamento de vencimentos</h3><div><h4 className="mb-2 text-sm font-medium">Vencem hoje ({dueToday.length})</h4>{subscriptionRows(dueToday, "Nenhum vencimento hoje.")}</div><div><h4 className="mb-2 text-sm font-medium">Próximos 7 dias ({dueSoon.length})</h4>{subscriptionRows(dueSoon, "Nenhum vencimento nos próximos 7 dias.")}</div><div><h4 className="mb-2 text-sm font-medium">Vencidos ({expired.length})</h4>{subscriptionRows(expired, "Nenhum plano vencido.")}</div></section>

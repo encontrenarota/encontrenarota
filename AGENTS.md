@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Keep optional commercial-migration types local to the admin screen and reuse the generated client; this preserves authentication and missing-table fallbacks without altering generated schema files.
 - Fixed catalog data (cities, categories, plans) lives in src/lib/constants.ts; UI strings for PT/EN in src/lib/i18n.tsx — keeps copy separate from components.
 - Public reads go through createServerFn with a publishable client (src/lib/public.functions.ts) so pages SSR with SEO tags.
 - Business field protection (plan, verified, status reset on edits) is enforced by DB trigger, not UI — owners write directly via RLS.
