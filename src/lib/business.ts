@@ -1,6 +1,7 @@
 import { DAYS } from "./constants";
 
-export type DayHours = { open?: string; close?: string; closed?: boolean; allDay?: boolean };
+export type TimePeriod = { open: string; close: string };
+export type DayHours = { open?: string; close?: string; periods?: TimePeriod[]; closed?: boolean; allDay?: boolean };
 export type Hours = Partial<Record<(typeof DAYS)[number]["id"] | "all", DayHours>>;
 
 export type Business = {
@@ -63,27 +64,53 @@ export function dayHours(hours: Hours, dayId: string): DayHours | undefined {
   return (hours as Record<string, DayHours>)[dayId] ?? hours.all;
 }
 
+export function periodsForDay(h?: DayHours): TimePeriod[] {
+  if (!h || h.closed || h.allDay) return [];
+  if (h.periods) return h.periods.filter((p) => p.open && p.close);
+  return h.open && h.close ? [{ open: h.open, close: h.close }] : [];
+}
+
 export function isOpenNow(hours: Hours, now = new Date()): boolean | null {
   if (!hours || Object.keys(hours).length === 0) return null;
-  // Brazil (Alagoas) is UTC-3, no DST
+  // Horário local de Alagoas (UTC-3).
   const local = new Date(now.getTime() - 3 * 3600 * 1000);
-  const day = DAYS[local.getUTCDay()].id;
+  const dayIndex = local.getUTCDay();
+  const day = DAYS[dayIndex].id;
+  const previousDay = DAYS[(dayIndex + 6) % 7].id;
   const h = dayHours(hours, day);
   if (!h) return null;
-  if (h.closed) return false;
   if (h.allDay) return true;
-  if (!h.open || !h.close) return null;
+  if (h.closed) {
+    // Ainda pode estar dentro de um período noturno iniciado no dia anterior.
+    const prev = dayHours(hours, previousDay);
+    const minsNow = local.getUTCHours() * 60 + local.getUTCMinutes();
+    const overnight = periodsForDay(prev).some((p) => {
+      const toM = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+      return toM(p.close) <= toM(p.open) && minsNow < toM(p.close);
+    });
+    return overnight;
+  }
   const mins = local.getUTCHours() * 60 + local.getUTCMinutes();
   const toM = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const o = toM(h.open), c = toM(h.close);
-  return c > o ? mins >= o && mins < c : mins >= o || mins < c;
+  const todayOpen = periodsForDay(h).some((p) => {
+    const o = toM(p.open), c = toM(p.close);
+    return c > o ? mins >= o && mins < c : mins >= o;
+  });
+  if (todayOpen) return true;
+  const prev = dayHours(hours, previousDay);
+  const prevOvernight = periodsForDay(prev).some((p) => {
+    const o = toM(p.open), c = toM(p.close);
+    return c <= o && mins < c;
+  });
+  return prevOvernight;
 }
 
 export function formatDayHours(h?: DayHours) {
   if (!h) return "—";
   if (h.closed) return "Fechado";
   if (h.allDay) return "24 horas";
-  return h.open && h.close ? `${h.open} – ${h.close}` : "—";
+  const periods = periodsForDay(h);
+  return periods.length ? periods.map((p) => `${p.open} – ${p.close}`).join(" e ") : "—";
 }
 
 export function formatRating(r: number) {
