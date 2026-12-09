@@ -336,12 +336,11 @@ function AdminPlans() {
     setExpiresAt(sub?.expires_at || "");
   };
   const saveDetails = async () => {
-    if (!selectedBusiness || !expiresAt || !paidAt) return toast.error("Informe a data do pagamento e o vencimento.");
+    if (!selectedBusiness || !selectedSubscription) return toast.error("Este anúncio ainda não tem um pagamento registrado. Use “Confirmar novo Pix e renovar” somente depois de receber.");
+    if (!expiresAt || !paidAt) return toast.error("Informe a data do pagamento e o vencimento.");
     setSaving(true);
     const payload = { plan, amount: amount ? Number(amount.replace(",", ".")) : null, whatsapp: whatsapp.trim() || null, paid_at: new Date(paidAt + "T12:00:00").toISOString(), expires_at: expiresAt };
-    const result = selectedSubscription
-      ? await supabase.from("business_plan_subscriptions").update(payload).eq("id", selectedSubscription.id)
-      : await supabase.from("business_plan_subscriptions").insert({ ...payload, business_id: selectedId });
+    const result = await supabase.from("business_plan_subscriptions").update(payload).eq("id", selectedSubscription.id);
     if (result.error) { setSaving(false); return toast.error("Não foi possível salvar. Verifique se a migração 0007 foi aplicada."); }
     const { error: businessError } = await supabase.from("businesses").update({ plan }).eq("id", selectedId);
     setSaving(false);
