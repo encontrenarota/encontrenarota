@@ -56,7 +56,7 @@ $$;
 -- Ativa o agendamento diário pelo pg_cron (disponível no Supabase).
 create extension if not exists pg_cron with schema pg_catalog;
 
-do $
+do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid)
