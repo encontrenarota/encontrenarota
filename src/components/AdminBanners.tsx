@@ -45,8 +45,9 @@ function validTarget(value: string) {
 }
 
 function statusText(banner: Banner) {
-  if (banner.status === "active" && banner.expires_at < today()) return "Vencido";
-  return ({ pending: "Aguardando pagamento", active: "Publicado", paused: "Pausado", expired: "Vencido" } as Record<string, string>)[banner.status] ?? banner.status;
+  if (banner.expires_at < today() || banner.status === "expired") return "Vencido";
+  if (banner.status === "active" && banner.starts_at > today()) return "Agendado";
+  return ({ pending: "Aguardando pagamento", active: "Publicado", paused: "Pausado" } as Record<string, string>)[banner.status] ?? banner.status;
 }
 
 export function AdminBanners() {
@@ -230,7 +231,7 @@ export function AdminBanners() {
                 <div className="min-w-0 space-y-3 p-3 sm:p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">#{banner.position} · {banner.category}</span>{banner.is_demo && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">Exemplo</span>}</div><h4 className="mt-1 break-words font-semibold">{banner.title}</h4>{banner.description && <p className="mt-1 text-sm text-muted-foreground">{banner.description}</p>}</div>
-                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${banner.status === "active" && banner.expires_at >= today() ? "bg-emerald-100 text-emerald-800" : banner.status === "paused" ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground"}`}>{statusText(banner)}</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${banner.status === "active" && banner.starts_at <= today() && banner.expires_at >= today() ? "bg-emerald-100 text-emerald-800" : banner.status === "paused" ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground"}`}>{statusText(banner)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
                     <span><CalendarDays className="mr-1 inline h-3.5 w-3.5" /> Início: {new Date(banner.starts_at + "T12:00:00").toLocaleDateString("pt-BR")}</span>
