@@ -500,7 +500,7 @@ function AdminCharges() {
   };
   const openCharge = (business: any) => {
     const sub = business.subscription;
-    const phone = (sub?.whatsapp || business.whatsapp || "").replace(/\\D/g, "");
+    const phone = (sub?.whatsapp || business.whatsapp || "").replace(/\D/g, "");
     if (!phone) return toast.error("Cadastre o WhatsApp do responsável em Planos e comercial.");
     const due = sub?.expires_at ? new Date(sub.expires_at + "T12:00:00").toLocaleDateString("pt-BR") : "a definir";
     const message = sub?.expires_at
