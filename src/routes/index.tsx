@@ -93,7 +93,7 @@ function CommercialBannerCarousel() {
     staleTime: 60_000,
   });
   const banners = useMemo(() => {
-    const items = isError ? [...DEMO_COMMERCIAL_BANNERS] : (liveBanners ?? []).map((item) => ({
+    const items = isError ? [] : (liveBanners ?? []).map((item) => ({
       id: item.id,
       eyebrow: item.is_demo ? "EXEMPLO DE PUBLICIDADE" : "PUBLICIDADE · " + (({ hospedagem: "HOTÉIS E POUSADAS", imoveis: "IMÓVEIS À VENDA", temporada: "CASAS DE TEMPORADA", outros: "OPORTUNIDADES" } as Record<string, string>)[item.category] ?? "OUTRAS OPORTUNIDADES"),
       title: item.title,
@@ -102,10 +102,24 @@ function CommercialBannerCarousel() {
       alt: item.title,
       href: item.target_url,
     }));
-    // Embaralha uma vez por carregamento da página, sem alterar a ordem salva no painel.
-    for (let index = items.length - 1; index > 0; index--) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [items[index], items[randomIndex]] = [items[randomIndex], items[index]];
+    // Sem anúncios disponíveis (ou se a consulta falhar), mantém um único espaço comercial.
+    if (items.length === 0) {
+      items.push({
+        id: "advertise-here",
+        eyebrow: "ESPAÇO DISPONÍVEL",
+        title: "Anuncie aqui",
+        description: "Divulgue seu negócio para quem visita a Rota dos Milagres.",
+        image: "",
+        alt: "Anuncie aqui",
+        href: "/planos",
+      });
+    }
+    // Embaralha apenas os anúncios reais, uma vez por carregamento da página.
+    if (items[0]?.id !== "advertise-here") {
+      for (let index = items.length - 1; index > 0; index--) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [items[index], items[randomIndex]] = [items[randomIndex], items[index]];
+      }
     }
     return items;
   }, [isError, liveBanners]);
@@ -127,8 +141,8 @@ function CommercialBannerCarousel() {
         <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Publicidade</span>
       </div>
       <div className="relative isolate h-[120px] overflow-hidden rounded-xl bg-primary shadow-sm sm:h-[150px] sm:rounded-2xl">
-        <img key={banner.image} src={banner.image} alt={banner.alt} className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/80 via-black/55 to-black/10" />
+        {banner.image ? <img key={banner.image} src={banner.image} alt={banner.alt} className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" /> : <div className="absolute inset-0 -z-20 bg-gradient-to-r from-primary via-primary/90 to-secondary" />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/45 via-black/20 to-transparent" />
         <a href={banner.href} aria-label={banner.title + ". Abrir anúncio."} className="absolute inset-0 z-0" />
         <div className="pointer-events-none relative z-10 flex h-full max-w-2xl flex-col justify-center px-4 py-3 text-white sm:px-7">
           <span className="text-[8px] font-bold tracking-[0.16em] text-white/80 sm:text-[10px]">{banner.eyebrow}</span>
