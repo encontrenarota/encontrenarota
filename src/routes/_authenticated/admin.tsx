@@ -8,7 +8,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, CITIES, getCategory, getCity } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
-import { AlertCircle, Building2, FileText, Image, KeyRound, Layers3, MessageSquare, Megaphone, PackagePlus, Pencil, Search, ShieldCheck, Users, X, BarChart3, Eye, MousePointerClick, TrendingUp, CheckSquare } from "lucide-react";
+import { AlertCircle, Building2, FileText, Image, KeyRound, Layers3, MessageSquare, Megaphone, PackagePlus, Pencil, Search, ShieldCheck, Users, X, BarChart3, Eye, MousePointerClick, TrendingUp, CheckSquare, Receipt, Menu } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChangePassword } from "@/components/ChangePassword";
 import { AdminSubcategories, AdminPages } from "@/components/AdminContent";
@@ -25,7 +25,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "planos" | "usuarios" | "subcategorias" | "paginas" | "logomarcas" | "banners" | "importar" | "senha">("visao");
+  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "planos" | "cobrancas" | "usuarios" | "subcategorias" | "paginas" | "logomarcas" | "banners" | "importar" | "senha">("visao");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: stats } = useQuery({
     queryKey: ["me", "admin", "overview"],
     enabled: isAdmin,
@@ -43,36 +44,44 @@ function Page() {
   if (!isAdmin) return <div className="mx-auto max-w-md px-4 py-16 text-center"><h1 className="text-2xl font-bold">Acesso restrito</h1><p className="mt-2 text-muted-foreground">Esta área é só para administradores.</p></div>;
   const groups = [
     { title: "Operação", items: [{ id: "visao", label: "Visão geral", icon: BarChart3, count: undefined }, { id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "usuarios", label: "Usuários", icon: Users, count: undefined }] },
-    { title: "Negócios", items: [{ id: "planos", label: "Planos e comercial", icon: TrendingUp, count: undefined }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
+    { title: "Comercial", items: [{ id: "planos", label: "Planos e comercial", icon: TrendingUp, count: undefined }, { id: "cobrancas", label: "Cobranças", icon: Receipt, count: undefined }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
     { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }, { id: "banners", label: "Banners comerciais", icon: Megaphone, count: undefined }] },
     { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus, count: undefined }, { id: "senha", label: "Segurança", icon: KeyRound, count: undefined }] },
   ] as const;
+  const activeLabel = groups.flatMap((g) => g.items).find((item) => item.id === tab)?.label ?? "Painel";
+  const selectTab = (id: typeof tab) => { setTab(id); setMobileMenuOpen(false); };
   return (
-    <div className="mx-auto max-w-7xl space-y-7 px-4 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-sm font-medium text-primary">ENCONTRE NA ROTA</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Painel administrativo</h1><p className="mt-1 text-sm text-muted-foreground">Gerencie estabelecimentos, conteúdo e configurações do guia.</p></div>
-        <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> Acesso de administrador</span>
-      </header>
-      <section aria-label="Resumo do site" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Estabelecimentos", value: stats?.all, icon: Building2, note: "Cadastrados no guia" },
-          { label: "Publicados", value: stats?.published, icon: ShieldCheck, note: "Visíveis no site" },
-          { label: "Em análise", value: stats?.pending, icon: AlertCircle, note: "Aguardando aprovação", attention: !!stats?.pending },
-          { label: "Denúncias abertas", value: stats?.reports, icon: MessageSquare, note: "Avaliações sinalizadas", attention: !!stats?.reports },
-        ].map((item) => <div key={item.label} className="rounded-2xl border bg-card p-4 shadow-sm"><div className="flex items-center justify-between gap-2"><span className="text-sm text-muted-foreground">{item.label}</span><item.icon className={`h-4 w-4 ${item.attention ? "text-amber-600" : "text-muted-foreground"}`} /></div><p className="mt-2 text-3xl font-bold tabular-nums">{item.value ?? "—"}</p><p className="mt-1 text-xs text-muted-foreground">{item.note}</p></div>)}
-      </section>
-      <section className="space-y-3">
-        <div><h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Áreas administrativas</h2><p className="mt-1 text-sm text-muted-foreground">Escolha o que deseja gerenciar.</p></div>
-        <div className="grid gap-3 lg:grid-cols-3">
-          {groups.map((group) => <div key={group.title} className="rounded-2xl border bg-card p-3"><h3 className="px-2 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h3><div className="grid gap-1">
-            {group.items.map((item) => { const active = tab === item.id; return <Button key={item.id} variant={active ? "secondary" : "ghost"} className={`h-auto min-h-11 justify-start gap-3 rounded-xl px-3 py-2 ${active ? "font-semibold ring-1 ring-primary/20" : ""}`} onClick={() => setTab(item.id)}><item.icon className="h-4 w-4 shrink-0" /><span className="flex-1 text-left">{item.label}</span>{item.count !== undefined && item.count > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{item.count}</span>}</Button>; })}
-          </div></div>)}
+    <div className="mx-auto max-w-[1600px] px-3 py-4 sm:px-5 sm:py-6">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-sm">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="size-5" /></div>
+          <div className="min-w-0"><p className="text-xs font-semibold tracking-wide text-primary">ENCONTRE NA ROTA</p><h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">Painel administrativo</h1></div>
         </div>
-      </section>
-      <section className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><h2 className="text-xl font-semibold">{groups.map((g) => g.items.find((item) => item.id === tab)).find((item) => item !== undefined)?.label}</h2>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
-        {tab === "visao" && <AdminOverview />}{tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "planos" && <AdminPlans />}{tab === "usuarios" && <AdminUsers />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "banners" && <AdminBanners />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
-      </section>
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex"><ShieldCheck className="h-4 w-4 text-primary" /> Administrador</span>
+          <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setMobileMenuOpen((v) => !v)}><Menu className="mr-2 size-4" />{mobileMenuOpen ? "Fechar menu" : "Menu"}</Button>
+        </div>
+      </header>
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[245px_minmax(0,1fr)] xl:gap-6">
+        <aside className={`${mobileMenuOpen ? "block" : "hidden"} lg:block`}>
+          <nav aria-label="Navegação administrativa" className="space-y-4 rounded-2xl border bg-card p-3 shadow-sm lg:sticky lg:top-5">
+            {groups.map((group) => <div key={group.title}>
+              <h2 className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{group.title}</h2>
+              <div className="space-y-1">{group.items.map((item) => { const active = tab === item.id; return <Button key={item.id} variant={active ? "secondary" : "ghost"} className={`h-10 w-full justify-start gap-3 rounded-xl px-3 ${active ? "font-semibold text-primary ring-1 ring-primary/15" : "text-muted-foreground"}`} onClick={() => selectTab(item.id)}><item.icon className="size-4 shrink-0" /><span className="flex-1 text-left">{item.label}</span>{item.count !== undefined && item.count > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{item.count}</span>}</Button>; })}</div>
+            </div>)}
+          </nav>
+        </aside>
+        <main className="min-w-0 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-3"><div><p className="text-xs font-medium uppercase tracking-wide text-primary">Administração</p><h2 className="text-xl font-semibold">{activeLabel}</h2></div>{tab === "negocios" && <span className="text-sm text-muted-foreground">{stats?.all ?? "—"} estabelecimentos no total</span>}</div>
+          {tab === "visao" && <><section aria-label="Resumo do site" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[
+            { label: "Estabelecimentos", value: stats?.all, icon: Building2, note: "Cadastrados no guia" },
+            { label: "Publicados", value: stats?.published, icon: ShieldCheck, note: "Visíveis no site" },
+            { label: "Em análise", value: stats?.pending, icon: AlertCircle, note: "Aguardando aprovação", attention: !!stats?.pending },
+            { label: "Denúncias abertas", value: stats?.reports, icon: MessageSquare, note: "Avaliações sinalizadas", attention: !!stats?.reports },
+          ].map((item) => <div key={item.label} className="rounded-2xl border bg-card p-4 shadow-sm"><div className="flex items-center justify-between gap-2"><span className="text-sm text-muted-foreground">{item.label}</span><item.icon className={`h-4 w-4 ${item.attention ? "text-amber-600" : "text-muted-foreground"}`} /></div><p className="mt-2 text-3xl font-bold tabular-nums">{item.value ?? "—"}</p><p className="mt-1 text-xs text-muted-foreground">{item.note}</p></div>)}</section><AdminOverview /></>}
+          {tab === "negocios" && <Businesses />}{tab === "denuncias" && <Reports />}{tab === "interessados" && <Interests />}{tab === "planos" && <AdminPlans />}{tab === "cobrancas" && <AdminCharges />}{tab === "usuarios" && <AdminUsers />}{tab === "subcategorias" && <AdminSubcategories />}{tab === "paginas" && <AdminPages />}{tab === "logomarcas" && <AdminBranding />}{tab === "banners" && <AdminBanners />}{tab === "importar" && <AdminImport />}{tab === "senha" && <ChangePassword />}
+        </main>
+      </div>
     </div>
   );
 }
@@ -302,6 +311,7 @@ type PlanSubscription = {
   paid_at: string;
   expires_at: string;
   created_at: string;
+  charge_sent_at: string | null;
 };
 type CommercialDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables"> & {
@@ -447,6 +457,91 @@ function AdminPlans() {
     <section className="rounded-2xl border bg-card p-4 space-y-4"><h3 className="font-semibold">Acompanhamento de vencimentos</h3><div><h4 className="mb-2 text-sm font-medium">Vencem hoje ({dueToday.length})</h4>{subscriptionRows(dueToday, "Nenhum vencimento hoje.")}</div><div><h4 className="mb-2 text-sm font-medium">Próximos 7 dias ({dueSoon.length})</h4>{subscriptionRows(dueSoon, "Nenhum vencimento nos próximos 7 dias.")}</div><div><h4 className="mb-2 text-sm font-medium">Vencidos ({expired.length})</h4>{subscriptionRows(expired, "Nenhum plano vencido.")}</div></section>
     <section className="rounded-2xl border bg-card p-4"><h3 className="font-semibold">Interesse comercial</h3><p className="text-sm text-muted-foreground">{leads.length} solicitações recebidas para os planos pagos.</p></section>
     <p className="text-xs text-muted-foreground">A cobrança e a confirmação são abertas no WhatsApp para você revisar e enviar. A despublicação automática depende da aplicação da migração 0007 e da ativação do agendamento no banco.</p>
+  </div>;
+}
+
+function AdminCharges() {
+  const commercialClient = supabase as unknown as SupabaseClient<CommercialDatabase>;
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("todos");
+  const qc = useQueryClient();
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["me", "admin", "charges"],
+    queryFn: async () => {
+      const [businessesResult, subscriptionsResult] = await Promise.all([
+        supabase.from("businesses").select("id,name,city,plan,whatsapp,status").order("name"),
+        commercialClient.from("business_plan_subscriptions").select("*").order("created_at", { ascending: false }),
+      ]);
+      if (businessesResult.error) throw businessesResult.error;
+      if (subscriptionsResult.error) throw subscriptionsResult.error;
+      const latest = new Map<string, PlanSubscription>();
+      for (const sub of subscriptionsResult.data ?? []) if (!latest.has(sub.business_id)) latest.set(sub.business_id, sub);
+      return (businessesResult.data ?? []).map((business) => ({ ...business, subscription: latest.get(business.id) ?? null }));
+    },
+  });
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const rows = (data ?? []).filter((b) => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    const matchesSearch = !term || [b.name, b.city, b.plan, b.whatsapp].some((v) => (v ?? "").toLocaleLowerCase("pt-BR").includes(term));
+    if (!matchesSearch) return false;
+    const sub = b.subscription;
+    if (filter === "cobrados") return !!sub?.charge_sent_at;
+    if (filter === "pendentes") return !!sub && !sub.charge_sent_at;
+    if (filter === "vencidos") return !!sub && sub.expires_at < today.toISOString().slice(0, 10);
+    if (filter === "proximos") { const due = sub?.expires_at; return !!due && due >= today.toISOString().slice(0, 10) && due <= new Date(today.getTime() + 7 * 864e5).toISOString().slice(0, 10); }
+    return true;
+  }).sort((a, b) => (a.subscription?.expires_at ?? "9999-12-31").localeCompare(b.subscription?.expires_at ?? "9999-12-31"));
+  const markCharged = async (sub: PlanSubscription, charged: boolean) => {
+    const { error } = await commercialClient.from("business_plan_subscriptions").update({ charge_sent_at: charged ? new Date().toISOString() : null }).eq("id", sub.id);
+    if (error) return toast.error("Não foi possível atualizar o controle de cobrança. Verifique a migração 0010.");
+    toast.success(charged ? "Cobrança marcada como enviada." : "Cobrança desmarcada.");
+    await qc.invalidateQueries({ queryKey: ["me", "admin", "charges"] });
+    await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial"] });
+  };
+  const openCharge = (business: any) => {
+    const sub = business.subscription;
+    const phone = (sub?.whatsapp || business.whatsapp || "").replace(/\\D/g, "");
+    if (!phone) return toast.error("Cadastre o WhatsApp do responsável em Planos e comercial.");
+    const due = sub?.expires_at ? new Date(sub.expires_at + "T12:00:00").toLocaleDateString("pt-BR") : "a definir";
+    const message = sub?.expires_at
+      ? "Olá! Tudo bem? O prazo do anúncio " + business.name + " no Encontre na Rota vence em " + due + ". Gostaria de renovar seu plano para continuar com seu estabelecimento publicado? Se tiver interesse, posso enviar os dados para pagamento via Pix."
+      : "Olá! Tudo bem? Gostaria de conversar sobre a ativação ou renovação do anúncio " + business.name + " no Encontre na Rota.";
+    window.open("https://wa.me/" + (phone.startsWith("55") ? phone : "55" + phone) + "?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+  };
+  const daysOfPlan = (sub: PlanSubscription | null) => {
+    if (!sub?.paid_at || !sub.expires_at) return "—";
+    const start = new Date(sub.paid_at); start.setHours(0, 0, 0, 0);
+    const end = new Date(sub.expires_at + "T12:00:00"); end.setHours(0, 0, 0, 0);
+    return String(Math.max(1, Math.round((end.getTime() - start.getTime()) / 864e5) + 1));
+  };
+  const money = (value: number | null | undefined) => value == null ? "—" : value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  if (isLoading) return <p className="text-sm text-muted-foreground">Carregando listagem de cobranças...</p>;
+  if (error) return <div className="rounded-2xl border bg-card p-4 text-sm text-destructive">Não foi possível carregar os dados de cobrança. Verifique se a migração 0007 foi aplicada e se a coluna charge_sent_at da migração 0010 já existe no banco.</div>;
+  const all = data ?? [];
+  const pendingCount = all.filter((b) => b.subscription && !b.subscription.charge_sent_at).length;
+  const chargedCount = all.filter((b) => b.subscription?.charge_sent_at).length;
+  return <div className="space-y-4">
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Anúncios listados</p><p className="mt-1 text-2xl font-bold tabular-nums">{all.length}</p></div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Cobranças pendentes</p><p className="mt-1 text-2xl font-bold tabular-nums">{pendingCount}</p></div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Já cobrados</p><p className="mt-1 text-2xl font-bold tabular-nums">{chargedCount}</p></div>
+    </div>
+    <section className="rounded-2xl border bg-card p-4 shadow-sm">
+      <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div><h3 className="font-semibold">Controle de cobranças</h3><p className="text-sm text-muted-foreground">A cobrança abre no WhatsApp. Marque “Já cobrado?” depois de enviar a mensagem.</p></div>
+        <div className="flex flex-col gap-2 sm:flex-row"><input aria-label="Buscar anúncio" className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm sm:w-64" placeholder="Buscar anúncio, cidade ou plano..." value={search} onChange={(e) => setSearch(e.target.value)} /><select aria-label="Filtrar cobranças" className={sel} value={filter} onChange={(e) => setFilter(e.target.value)}><option value="todos">Todos os anúncios</option><option value="pendentes">Não cobrados</option><option value="cobrados">Já cobrados</option><option value="proximos">Vencem em 7 dias</option><option value="vencidos">Vencidos</option></select></div>
+      </div>
+      <p className="mb-2 text-xs text-muted-foreground">Mostrando {rows.length} de {all.length} anúncios · Ordenados pelo vencimento mais próximo.</p>
+      <div className="overflow-x-auto"><table className="w-full min-w-[1180px] text-sm">
+        <thead><tr className="border-b bg-muted/40 text-left"><th className="p-3">Nº</th><th className="p-3">Plano</th><th className="p-3">Título do anúncio</th><th className="p-3">Despublicar em</th><th className="p-3">WhatsApp</th><th className="p-3">Cidade</th><th className="p-3">Cobrar</th><th className="p-3">Já cobrado?</th><th className="p-3">Dias do plano</th><th className="p-3">Último pagamento</th></tr></thead>
+        <tbody>{rows.map((b, index) => { const sub = b.subscription; const due = sub?.expires_at ? new Date(sub.expires_at + "T12:00:00") : null; const expired = !!due && due < today; return <tr key={b.id} className="border-b last:border-0 hover:bg-muted/30">
+          <td className="p-3 tabular-nums text-muted-foreground">{index + 1}</td><td className="p-3">{sub?.plan || b.plan || "—"}</td><td className="p-3 font-medium">{b.name}</td><td className="p-3"><span className={expired ? "font-semibold text-destructive" : ""}>{due ? due.toLocaleDateString("pt-BR") : "—"}</span></td><td className="p-3 whitespace-nowrap">{sub?.whatsapp || b.whatsapp || "—"}</td><td className="p-3">{b.city}</td>
+          <td className="p-3"><Button size="sm" variant="outline" onClick={() => openCharge(b)}><MessageSquare className="mr-1.5 size-3.5" />Cobrar</Button></td>
+          <td className="p-3">{sub ? <button type="button" onClick={() => markCharged(sub, !sub.charge_sent_at)} className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${sub.charge_sent_at ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground"}`}><span className={`size-2 rounded-full ${sub.charge_sent_at ? "bg-emerald-600" : "bg-muted-foreground"}`} />{sub.charge_sent_at ? "Sim" : "Não"}</button> : <span className="text-xs text-muted-foreground">Sem pagamento</span>}</td>
+          <td className="p-3 tabular-nums">{daysOfPlan(sub)}</td><td className="p-3 whitespace-nowrap">{money(sub?.amount)}</td>
+        </tr>; })}{rows.length === 0 && <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">Nenhum anúncio encontrado para este filtro.</td></tr>}</tbody>
+      </table></div>
+    </section>
   </div>;
 }
 
