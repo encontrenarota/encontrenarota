@@ -18,6 +18,8 @@ type BannerForm = {
   amount: string;
   image_url: string;
   storage_path: string | null;
+  mobile_image_url: string;
+  mobile_storage_path: string | null;
 };
 const today = () => {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Maceio", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -31,7 +33,7 @@ const datePlus30 = () => {
 const emptyForm = (): BannerForm => ({
   title: "", description: "", category: "hospedagem", target_url: "/planos", whatsapp: "",
   starts_at: today(), expires_at: datePlus30(), amount: "",
-  image_url: "", storage_path: null,
+  image_url: "", storage_path: null, mobile_image_url: "", mobile_storage_path: null,
 });
 const field = "h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const label = "mb-1.5 block text-sm font-medium";
@@ -57,6 +59,7 @@ export function AdminBanners() {
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<BannerForm>(emptyForm);
   const [file, setFile] = useState<File | null>(null);
+  const [mobileFile, setMobileFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const { data = [], isLoading, error } = useQuery({
@@ -72,12 +75,14 @@ export function AdminBanners() {
     setEditing(null);
     setForm(emptyForm());
     setFile(null);
+    setMobileFile(null);
     setShowForm(false);
   };
   const startNew = () => {
     setEditing(null);
     setForm(emptyForm());
     setFile(null);
+    setMobileFile(null);
     setShowForm(true);
   };
   const startEdit = (banner: Banner) => {
@@ -88,8 +93,10 @@ export function AdminBanners() {
       starts_at: banner.starts_at, expires_at: banner.expires_at,
       amount: banner.amount === null ? "" : String(banner.amount),
       image_url: banner.image_url, storage_path: banner.storage_path,
+      mobile_image_url: banner.mobile_image_url ?? "", mobile_storage_path: banner.mobile_storage_path ?? null,
     });
     setFile(null);
+    setMobileFile(null);
     setShowForm(true);
   };
 
@@ -99,23 +106,36 @@ export function AdminBanners() {
     if (!validTarget(form.target_url.trim())) return toast.error("Informe um link válido (https:// ou um caminho interno iniciado por /).");
     if (!form.starts_at || !form.expires_at || form.expires_at < form.starts_at) return toast.error("A data final precisa ser igual ou posterior à data inicial.");
     if (form.amount && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) return toast.error("Informe um valor de publicidade válido.");
-    if (!file && !form.image_url) return toast.error("Selecione uma imagem para o banner.");
-    if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) return toast.error("Use imagem JPG, PNG ou WebP de até 5 MB.");
+    if (!file && !form.image_url) return toast.error("Selecione a imagem para desktop.");
+    for (const selected of [file, mobileFile]) {
+      if (selected && (!["image/jpeg", "image/png", "image/webp"].includes(selected.type) || selected.size > 5 * 1024 * 1024)) return toast.error("Use imagens JPG, PNG ou WebP de até 5 MB cada.");
+    }
 
     setSaving(true);
     let uploadedPath: string | null = null;
+    let uploadedMobilePath: string | null = null;
     try {
       let imageUrl = form.image_url;
       let storagePath = form.storage_path;
+      let mobileImageUrl = form.mobile_image_url;
+      let mobileStoragePath = form.mobile_storage_path;
+      const bucket = supabase.storage.from("commercial-banners");
       if (file) {
         const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
         uploadedPath = `${crypto.randomUUID()}.${extension}`;
-        const bucket = supabase.storage.from("commercial-banners");
         const upload = await bucket.upload(uploadedPath, file, { contentType: file.type, upsert: false });
         if (upload.error) throw upload.error;
         const publicResult = bucket.getPublicUrl(uploadedPath);
         imageUrl = publicResult.data.publicUrl;
         storagePath = uploadedPath;
+      }
+      if (mobileFile) {
+        const extension = mobileFile.type === "image/png" ? "png" : mobileFile.type === "image/webp" ? "webp" : "jpg";
+        uploadedMobilePath = `${crypto.randomUUID()}-mobile.${extension}`;
+        const upload = await bucket.upload(uploadedMobilePath, mobileFile, { contentType: mobileFile.type, upsert: false });
+        if (upload.error) throw upload.error;
+        mobileImageUrl = bucket.getPublicUrl(uploadedMobilePath).data.publicUrl;
+        mobileStoragePath = uploadedMobilePath;
       }
       const convertingDemo = !!editing && data.some((banner) => banner.id === editing && banner.is_demo);
       const payload = {
@@ -124,19 +144,22 @@ export function AdminBanners() {
         category: form.category, target_url: form.target_url.trim(), whatsapp: form.whatsapp.trim() || null,
         starts_at: form.starts_at, expires_at: form.expires_at,
         amount: form.amount ? Number(form.amount) : null,
-        image_url: imageUrl, storage_path: storagePath, is_demo: false, updated_at: new Date().toISOString(),
+        image_url: imageUrl, storage_path: storagePath,
+        mobile_image_url: mobileImageUrl || null, mobile_storage_path: mobileStoragePath, is_demo: false, updated_at: new Date().toISOString(),
       };
       const result = editing
         ? await supabase.from("commercial_banners").update(payload satisfies TablesUpdate<"commercial_banners">).eq("id", editing)
         : await supabase.from("commercial_banners").insert({ ...payload, status: "pending", is_demo: false } satisfies TablesInsert<"commercial_banners">);
       if (result.error) throw result.error;
-      if (file && form.storage_path) await supabase.storage.from("commercial-banners").remove([form.storage_path]);
+      const oldPaths = [file ? form.storage_path : null, mobileFile ? form.mobile_storage_path : null].filter((path): path is string => !!path);
+      if (oldPaths.length) await bucket.remove(oldPaths);
       await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
       await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
       toast.success(editing ? "Banner atualizado." : "Banner cadastrado. Ative-o quando desejar; o pagamento é controlado separadamente.");
       reset();
     } catch (error) {
-      if (uploadedPath) await supabase.storage.from("commercial-banners").remove([uploadedPath]);
+      const failedPaths = [uploadedPath, uploadedMobilePath].filter((path): path is string => !!path);
+      if (failedPaths.length) await supabase.storage.from("commercial-banners").remove(failedPaths);
       const message = error instanceof Error ? error.message : "";
       const lowerMessage = message.toLowerCase();
       if (lowerMessage.includes("bucket") || lowerMessage.includes("commercial_banners") || lowerMessage.includes("not found") || lowerMessage.includes("does not exist")) {
@@ -212,13 +235,21 @@ export function AdminBanners() {
                             <label><span className={label}>Início da veiculação *</span><input className={field} type="date" required value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
                             <label><span className={label}>Vencimento *</span><input className={field} type="date" min={form.starts_at} required value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} /></label>
                             <div className="sm:col-span-2 space-y-2">
-                              <span className={label}>Imagem do banner * (JPG, PNG ou WebP · até 5 MB)</span>
-                              {form.image_url && <img src={form.image_url} alt="Prévia do banner" className="h-28 w-full rounded-xl object-cover sm:h-36" />}
+                              <span className={label}>Imagem para desktop * (970 × 250 px · JPG, PNG ou WebP · até 5 MB)</span>
+                              {(file || form.image_url) && <img src={file ? URL.createObjectURL(file) : form.image_url} alt="Prévia desktop" className="h-28 w-full rounded-xl object-cover sm:h-36" />}
                               <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/30 px-3 py-3 text-center text-sm hover:bg-muted/60">
-                                <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem" : "Selecionar imagem"}
+                                <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem desktop" : "Selecionar imagem desktop"}
                                 <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                               </label>
-                              <p className="text-xs text-muted-foreground">Tamanho recomendado: 1200 × 400 px (horizontal, proporção 3:1), preferencialmente WebP com até 300 KB. O mesmo arquivo é adaptado para celular; mantenha textos e logotipos próximos ao centro para evitar cortes.</p>
+                              <div className="mt-4 space-y-2">
+                                <span className={label}>Imagem para mobile (320 × 100 px · opcional)</span>
+                                {(mobileFile || form.mobile_image_url) && <img src={mobileFile ? URL.createObjectURL(mobileFile) : form.mobile_image_url} alt="Prévia mobile" className="h-24 w-full rounded-xl object-cover" />}
+                                <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/30 px-3 py-3 text-center text-sm hover:bg-muted/60">
+                                  <Upload className="h-4 w-4" /> {mobileFile ? mobileFile.name : form.mobile_image_url ? "Trocar imagem mobile" : "Selecionar imagem mobile"}
+                                  <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setMobileFile(e.target.files?.[0] ?? null)} />
+                                </label>
+                                <p className="text-xs text-muted-foreground">Se não enviar uma imagem mobile, a imagem desktop será usada no celular. Arquivos JPG, PNG ou WebP de até 5 MB cada.</p>
+                              </div>
                             </div>
                   </div>
                   <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end">
