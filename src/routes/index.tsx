@@ -64,7 +64,7 @@ function CommercialBannerCarousel() {
       const part = (type: string) => dateParts.find((item) => item.type === type)?.value ?? "";
       const localToday = part("year") + "-" + part("month") + "-" + part("day");
       const { data, error } = await supabase.from("commercial_banners")
-        .select("id,title,description,category,image_url,target_url,is_demo")
+        .select("id,title,description,category,image_url,mobile_image_url,target_url,is_demo")
         .eq("status", "active").lte("starts_at", localToday).gte("expires_at", localToday);
       if (error) throw error;
       return data ?? [];
@@ -78,6 +78,7 @@ function CommercialBannerCarousel() {
       title: item.title,
       description: item.description ?? "",
       image: item.image_url,
+      mobileImage: item.mobile_image_url ?? null,
       alt: item.title,
       href: item.target_url,
     }));
@@ -120,7 +121,7 @@ function CommercialBannerCarousel() {
         <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Publicidade</span>
       </div>
       <div className="relative isolate h-[120px] overflow-hidden rounded-xl bg-primary shadow-sm sm:h-[150px] sm:rounded-2xl">
-        {banner.image ? <img key={banner.image} src={banner.image} alt={banner.alt} className="absolute inset-0 -z-20 h-full w-full object-cover" loading="lazy" /> : <div className="absolute inset-0 -z-20 bg-gradient-to-r from-primary via-primary/90 to-secondary" />}
+        {banner.image ? <picture className="absolute inset-0 -z-20 block h-full w-full"><source media="(max-width: 639px)" srcSet={banner.mobileImage || banner.image} /><img key={banner.image} src={banner.image} alt={banner.alt} className="h-full w-full object-cover" loading="lazy" /></picture> : <div className="absolute inset-0 -z-20 bg-gradient-to-r from-primary via-primary/90 to-secondary" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/45 via-black/20 to-transparent" />
         <a href={banner.href} aria-label={banner.title + ". Abrir anúncio."} className="absolute inset-0 z-0" />
         <div className="pointer-events-none relative z-10 flex h-full max-w-2xl flex-col justify-center px-4 py-3 text-white sm:px-7">
