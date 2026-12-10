@@ -56,27 +56,6 @@ export function SearchBar({ initialQ = "", initialCity = "" }: { initialQ?: stri
 }
 
 
-const DEMO_COMMERCIAL_BANNERS = [
-  {
-    id: "demo-inn", eyebrow: "EXEMPLO DE PUBLICIDADE", title: "Sua pousada em destaque na Rota",
-    description: "Mostre sua hospedagem para quem está planejando viajar.",
-    image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1600&q=85",
-    alt: "Piscina de uma pousada tropical cercada por palmeiras", href: "/planos",
-  },
-  {
-    id: "demo-property", eyebrow: "EXEMPLO DE PUBLICIDADE", title: "Seu imóvel pode estar aqui",
-    description: "Espaço para imobiliárias divulgarem imóveis à venda.",
-    image: "https://images.unsplash.com/photo-1600595220890-5e3d5a3c1c7b?auto=format&fit=crop&w=1600&q=85",
-    alt: "Casa contemporânea anunciada para venda", href: "/planos",
-  },
-  {
-    id: "demo-rental", eyebrow: "EXEMPLO DE PUBLICIDADE", title: "Divulgue sua casa de temporada",
-    description: "Apresente sua casa para quem busca descansar na região.",
-    image: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1600&q=85",
-    alt: "Casa de temporada em meio à natureza", href: "/planos",
-  },
-];
-
 function CommercialBannerCarousel() {
   const { data: liveBanners, isError } = useQuery({
     queryKey: ["public-commercial-banners"],
@@ -164,7 +143,7 @@ function CommercialBannerCarousel() {
           </button>
         </div>}
       </div>
-      {isError && <p className="mt-1 text-right text-[10px] text-muted-foreground">Exemplos ilustrativos de demonstração.</p>}
+
     </section>
   );
 }
