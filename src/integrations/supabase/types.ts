@@ -23,6 +23,8 @@ export type Database = {
           expires_at: string
           id: string
           image_url: string
+          mobile_image_url: string | null
+          mobile_storage_path: string | null
           is_demo: boolean
           paid_at: string | null
           position: number
