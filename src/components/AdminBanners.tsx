@@ -199,40 +199,11 @@ export function AdminBanners() {
         <Button onClick={startNew} className="w-full shrink-0 sm:w-auto"><Plus className="mr-2 h-4 w-4" /> Adicionar banner</Button>
       </div>
 
-      {showForm && (
-        <form onSubmit={save} className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{editing ? "Editar banner" : "Novo banner comercial"}</h3><Button type="button" variant="ghost" size="icon" onClick={reset} aria-label="Fechar formulário"><X className="h-4 w-4" /></Button></div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="sm:col-span-2"><span className={label}>Título do anúncio *</span><input className={field} maxLength={90} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex.: Sua hospedagem em destaque" /></label>
-            <label className="sm:col-span-2"><span className={label}>Texto curto</span><textarea className="min-h-20 w-full rounded-xl border border-input bg-background p-3 text-sm" maxLength={180} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Uma frase para acompanhar a imagem." /></label>
-            <label><span className={label}>Categoria *</span><select className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="hospedagem">Hotéis e pousadas</option><option value="imoveis">Imóveis à venda</option><option value="temporada">Casas de temporada</option><option value="outros">Outras oportunidades</option></select></label>
-            <label><span className={label}>Link de destino *</span><input className={field} required value={form.target_url} onChange={(e) => setForm({ ...form, target_url: e.target.value })} placeholder="https://... ou /caminho-interno" /><span className="mt-1 block text-xs text-muted-foreground">Pode ser uma página do site, imóvel, estabelecimento ou WhatsApp.</span></label>
-            <label><span className={label}>WhatsApp do anunciante</span><input className={field} type="tel" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} placeholder="(82) 99999-9999" /><span className="mt-1 block text-xs text-muted-foreground">Usado para cobrança e confirmação manual.</span></label>
-            <label><span className={label}>Valor combinado (R$)</span><input className={field} type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Ex.: 150,00" /></label>
-            <label><span className={label}>Início da veiculação *</span><input className={field} type="date" required value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
-            <label><span className={label}>Vencimento *</span><input className={field} type="date" min={form.starts_at} required value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} /></label>
-            <div className="sm:col-span-2 space-y-2">
-              <span className={label}>Imagem do banner * (JPG, PNG ou WebP · até 5 MB)</span>
-              {form.image_url && <img src={form.image_url} alt="Prévia do banner" className="h-28 w-full rounded-xl object-cover sm:h-36" />}
-              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/30 px-3 py-3 text-center text-sm hover:bg-muted/60">
-                <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem" : "Selecionar imagem"}
-                <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              </label>
-              <p className="text-xs text-muted-foreground">Tamanho recomendado: 1200 × 400 px (horizontal, proporção 3:1), preferencialmente WebP com até 300 KB. O mesmo arquivo é adaptado para celular; mantenha textos e logotipos próximos ao centro para evitar cortes.</p>
-            </div>
-          </div>
-          <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={reset}>Cancelar</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar banner"}</Button>
-          </div>
-          {!editing && <p className="text-xs text-muted-foreground">O novo banner começa desativado. Você pode ativá-lo mesmo sem pagamento, se for uma cortesia.</p>}
-        </form>
-      )}
-
       {isLoading ? <p className="py-6 text-center text-sm text-muted-foreground">Carregando banners...</p> : error ? <p className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">Não foi possível carregar os banners. Verifique se a migração 0008 foi aplicada no Supabase.</p> : data.length === 0 ? <div className="rounded-2xl border bg-card p-6 text-center text-sm text-muted-foreground">Nenhum banner cadastrado. Use “Adicionar banner” para criar o primeiro.</div> : (
         <div className="grid gap-3">
           {data.map((banner) => (
-            <article key={banner.id} className="overflow-hidden rounded-2xl border bg-card">
+            <div key={banner.id} className="space-y-3">
+            <article className="overflow-hidden rounded-2xl border bg-card">
               <div className="grid min-w-0 sm:grid-cols-[190px_1fr]">
                 <img src={banner.image_url} alt={banner.title} className="h-32 w-full object-cover sm:h-full sm:min-h-40" loading="lazy" />
                 <div className="min-w-0 space-y-3 p-3 sm:p-4">
@@ -257,6 +228,36 @@ export function AdminBanners() {
                 </div>
               </div>
             </article>
+              {showForm && !editing && (
+                <form onSubmit={save} className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{editing ? "Editar banner" : "Novo banner comercial"}</h3><Button type="button" variant="ghost" size="icon" onClick={reset} aria-label="Fechar formulário"><X className="h-4 w-4" /></Button></div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="sm:col-span-2"><span className={label}>Título do anúncio *</span><input className={field} maxLength={90} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex.: Sua hospedagem em destaque" /></label>
+                            <label className="sm:col-span-2"><span className={label}>Texto curto</span><textarea className="min-h-20 w-full rounded-xl border border-input bg-background p-3 text-sm" maxLength={180} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Uma frase para acompanhar a imagem." /></label>
+                            <label><span className={label}>Categoria *</span><select className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="hospedagem">Hotéis e pousadas</option><option value="imoveis">Imóveis à venda</option><option value="temporada">Casas de temporada</option><option value="outros">Outras oportunidades</option></select></label>
+                            <label><span className={label}>Link de destino *</span><input className={field} required value={form.target_url} onChange={(e) => setForm({ ...form, target_url: e.target.value })} placeholder="https://... ou /caminho-interno" /><span className="mt-1 block text-xs text-muted-foreground">Pode ser uma página do site, imóvel, estabelecimento ou WhatsApp.</span></label>
+                            <label><span className={label}>WhatsApp do anunciante</span><input className={field} type="tel" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} placeholder="(82) 99999-9999" /><span className="mt-1 block text-xs text-muted-foreground">Usado para cobrança e confirmação manual.</span></label>
+                            <label><span className={label}>Valor combinado (R$)</span><input className={field} type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Ex.: 150,00" /></label>
+                            <label><span className={label}>Início da veiculação *</span><input className={field} type="date" required value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
+                            <label><span className={label}>Vencimento *</span><input className={field} type="date" min={form.starts_at} required value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} /></label>
+                            <div className="sm:col-span-2 space-y-2">
+                              <span className={label}>Imagem do banner * (JPG, PNG ou WebP · até 5 MB)</span>
+                              {form.image_url && <img src={form.image_url} alt="Prévia do banner" className="h-28 w-full rounded-xl object-cover sm:h-36" />}
+                              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/30 px-3 py-3 text-center text-sm hover:bg-muted/60">
+                                <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem" : "Selecionar imagem"}
+                                <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                              </label>
+                              <p className="text-xs text-muted-foreground">Tamanho recomendado: 1200 × 400 px (horizontal, proporção 3:1), preferencialmente WebP com até 300 KB. O mesmo arquivo é adaptado para celular; mantenha textos e logotipos próximos ao centro para evitar cortes.</p>
+                            </div>
+                  </div>
+                  <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end">
+                            <Button type="button" variant="outline" onClick={reset}>Cancelar</Button>
+                            <Button type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar banner"}</Button>
+                  </div>
+                  {!editing && <p className="text-xs text-muted-foreground">O novo banner começa desativado. Você pode ativá-lo mesmo sem pagamento, se for uma cortesia.</p>}
+                </form>
+              )}
+          </div>
           ))}
         </div>
       )}
