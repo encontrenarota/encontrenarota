@@ -136,7 +136,7 @@ export function AdminBanners() {
       if (file && form.storage_path) await supabase.storage.from("commercial-banners").remove([form.storage_path]);
       await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
       await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
-      toast.success(editing ? "Banner atualizado." : "Banner cadastrado. Confirme o pagamento para publicá-lo.");
+      toast.success(editing ? "Banner atualizado." : "Banner cadastrado. Ative-o quando desejar; o pagamento é controlado separadamente.");
       reset();
     } catch (error) {
       if (uploadedPath) await supabase.storage.from("commercial-banners").remove([uploadedPath]);
@@ -158,7 +158,7 @@ export function AdminBanners() {
     }
     const { error } = await supabase.from("commercial_banners").update({ status, updated_at: new Date().toISOString() }).eq("id", banner.id);
     if (error) return toast.error("Não foi possível alterar a situação.");
-    toast.success(status === "active" ? "Banner publicado." : "Banner pausado.");
+    toast.success(status === "active" ? "Banner ativado e publicado." : "Banner desativado.");
     await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
     await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
   };
@@ -180,7 +180,7 @@ export function AdminBanners() {
     const expiry = new Date(banner.expires_at + "T12:00:00").toLocaleDateString("pt-BR");
     const amount = banner.amount === null ? "" : " Valor combinado: " + Number(banner.amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + ".";
     const message = confirmation
-      ? "🎉 Pagamento confirmado – Encontre na Rota!\n\nOlá! Confirmamos o recebimento do pagamento da sua publicidade.\n\n📣 Anúncio: " + banner.title + "\n📅 Veiculação até: " + expiry + "\n✅ Status: banner ativo na página inicial.\n\nAgradecemos pela parceria!\nEncontre na Rota."
+      ? (banner.paid_at ? "🎉 Pagamento confirmado – Encontre na Rota!\n\nOlá! Confirmamos o recebimento do pagamento da sua publicidade.\n\n" : "🎉 Seu banner foi ativado – Encontre na Rota!\n\nOlá! Seu banner já está publicado na página inicial.\n\n") + "📣 Anúncio: " + banner.title + "\n📅 Veiculação até: " + expiry + "\n✅ Status: banner ativo na página inicial.\n\nAgradecemos pela parceria!\nEncontre na Rota."
       : "Olá! Tudo bem? Estou entrando em contato sobre a publicidade \"" + banner.title + "\" no Encontre na Rota.\n\nO período atual vai até " + expiry + "." + amount + "\n\nGostaria de renovar ou confirmar a veiculação? Posso encaminhar os dados para pagamento via Pix.";
     window.open("https://wa.me/" + (number.startsWith("55") ? number : "55" + number) + "?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
   };
