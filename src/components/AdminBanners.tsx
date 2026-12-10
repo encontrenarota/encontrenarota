@@ -302,13 +302,21 @@ export function AdminBanners() {
                             <label><span className={label}>Início da veiculação *</span><input className={field} type="date" required value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
                             <label><span className={label}>Vencimento *</span><input className={field} type="date" min={form.starts_at} required value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} /></label>
                             <div className="sm:col-span-2 space-y-2">
-                              <span className={label}>Imagem do banner * (JPG, PNG ou WebP · até 5 MB)</span>
-                              {form.image_url && <img src={form.image_url} alt="Prévia do banner" className="h-28 w-full rounded-xl object-cover sm:h-36" />}
+                              <span className={label}>Imagem para desktop * (970 × 250 px · JPG, PNG ou WebP · até 5 MB)</span>
+                              {(file || form.image_url) && <img src={file ? URL.createObjectURL(file) : form.image_url} alt="Prévia desktop" className="h-28 w-full rounded-xl object-cover sm:h-36" />}
                               <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/30 px-3 py-3 text-center text-sm hover:bg-muted/60">
-                                <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem" : "Selecionar imagem"}
+                                <Upload className="h-4 w-4" /> {file ? file.name : form.image_url ? "Trocar imagem desktop" : "Selecionar imagem desktop"}
                                 <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                               </label>
-                              <p className="text-xs text-muted-foreground">Tamanho recomendado: 1200 × 400 px (horizontal, proporção 3:1), preferencialmente WebP com até 300 KB. O mesmo arquivo é adaptado para celular; mantenha textos e logotipos próximos ao centro para evitar cortes.</p>
+                              <div className="mt-4 space-y-2">
+                                <span className={label}>Imagem para mobile (320 × 100 px · opcional)</span>
+                                {(mobileFile || form.mobile_image_url) && <img src={mobileFile ? URL.createObjectURL(mobileFile) : form.mobile_image_url} alt="Prévia mobile" className="h-24 w-full rounded-xl object-cover" />}
+                                <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/30 px-3 py-3 text-center text-sm hover:bg-muted/60">
+                                  <Upload className="h-4 w-4" /> {mobileFile ? mobileFile.name : form.mobile_image_url ? "Trocar imagem mobile" : "Selecionar imagem mobile"}
+                                  <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setMobileFile(e.target.files?.[0] ?? null)} />
+                                </label>
+                                <p className="text-xs text-muted-foreground">Se não enviar uma imagem mobile, a imagem desktop será usada no celular. Arquivos JPG, PNG ou WebP de até 5 MB cada.</p>
+                              </div>
                             </div>
                   </div>
                   <div className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:justify-end">
