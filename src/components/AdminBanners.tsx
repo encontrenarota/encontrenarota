@@ -13,7 +13,6 @@ type BannerForm = {
   category: string;
   target_url: string;
   whatsapp: string;
-  position: string;
   starts_at: string;
   expires_at: string;
   amount: string;
@@ -31,7 +30,7 @@ const datePlus30 = () => {
 };
 const emptyForm = (): BannerForm => ({
   title: "", description: "", category: "hospedagem", target_url: "/planos", whatsapp: "",
-  position: "1", starts_at: today(), expires_at: datePlus30(), amount: "",
+  starts_at: today(), expires_at: datePlus30(), amount: "",
   image_url: "", storage_path: null,
 });
 const field = "h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -63,7 +62,7 @@ export function AdminBanners() {
   const { data = [], isLoading, error } = useQuery({
     queryKey: ["me", "admin", "commercial-banners"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("commercial_banners").select("*").order("position").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("commercial_banners").select("*").order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
@@ -77,7 +76,7 @@ export function AdminBanners() {
   };
   const startNew = () => {
     setEditing(null);
-    setForm({ ...emptyForm(), position: String(Math.max(0, ...data.map((b) => b.position)) + 1) });
+    setForm(emptyForm());
     setFile(null);
     setShowForm(true);
   };
@@ -85,7 +84,7 @@ export function AdminBanners() {
     setEditing(banner.id);
     setForm({
       title: banner.title, description: banner.description ?? "", category: banner.category,
-      target_url: banner.target_url, whatsapp: banner.whatsapp ?? "", position: String(banner.position),
+      target_url: banner.target_url, whatsapp: banner.whatsapp ?? "",
       starts_at: banner.starts_at, expires_at: banner.expires_at,
       amount: banner.amount === null ? "" : String(banner.amount),
       image_url: banner.image_url, storage_path: banner.storage_path,
@@ -99,8 +98,6 @@ export function AdminBanners() {
     if (!form.title.trim()) return toast.error("Informe o título do banner.");
     if (!validTarget(form.target_url.trim())) return toast.error("Informe um link válido (https:// ou um caminho interno iniciado por /).");
     if (!form.starts_at || !form.expires_at || form.expires_at < form.starts_at) return toast.error("A data final precisa ser igual ou posterior à data inicial.");
-    const position = Number(form.position);
-    if (!Number.isInteger(position) || position < 1 || position > 99) return toast.error("A posição deve ser um número entre 1 e 99.");
     if (form.amount && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) return toast.error("Informe um valor de publicidade válido.");
     if (!file && !form.image_url) return toast.error("Selecione uma imagem para o banner.");
     if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) return toast.error("Use imagem JPG, PNG ou WebP de até 5 MB.");
@@ -124,7 +121,7 @@ export function AdminBanners() {
       const payload = {
         ...(convertingDemo ? { status: "pending", paid_at: null } : {}),
         title: form.title.trim(), description: form.description.trim() || null,
-        category: form.category, target_url: form.target_url.trim(), whatsapp: form.whatsapp.trim() || null, position,
+        category: form.category, target_url: form.target_url.trim(), whatsapp: form.whatsapp.trim() || null,
         starts_at: form.starts_at, expires_at: form.expires_at,
         amount: form.amount ? Number(form.amount) : null,
         image_url: imageUrl, storage_path: storagePath, is_demo: false, updated_at: new Date().toISOString(),
@@ -153,8 +150,8 @@ export function AdminBanners() {
   };
 
   const updateStatus = async (banner: Banner, status: "active" | "paused") => {
-    if (status === "active" && (!banner.paid_at || banner.expires_at < today())) {
-      return toast.error("Para publicar, confirme o pagamento e informe um novo vencimento.");
+    if (status === "active" && banner.expires_at < today()) {
+      return toast.error("Edite o banner e informe um novo vencimento antes de ativá-lo.");
     }
     const { error } = await supabase.from("commercial_banners").update({ status, updated_at: new Date().toISOString() }).eq("id", banner.id);
     if (error) return toast.error("Não foi possível alterar a situação.");
@@ -166,10 +163,10 @@ export function AdminBanners() {
   const confirmPayment = async (banner: Banner) => {
     if (banner.expires_at < today()) return toast.error("Edite o banner e informe um novo vencimento antes de confirmar a renovação.");
     const { error } = await supabase.from("commercial_banners").update({
-      paid_at: new Date().toISOString(), status: "active", updated_at: new Date().toISOString(),
+      paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     }).eq("id", banner.id);
     if (error) return toast.error("Não foi possível confirmar o pagamento.");
-    toast.success("Pagamento confirmado e banner publicado.");
+    toast.success("Pagamento registrado.");
     await qc.invalidateQueries({ queryKey: ["me", "admin", "commercial-banners"] });
     await qc.invalidateQueries({ queryKey: ["public-commercial-banners"] });
   };
@@ -198,7 +195,7 @@ export function AdminBanners() {
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0"><h3 className="font-semibold">Publicidade na página inicial</h3><p className="mt-1 text-sm text-muted-foreground">Cadastre banners, organize a ordem e controle pagamento e vencimento. A publicação depende da sua confirmação manual.</p></div>
+        <div className="min-w-0"><h3 className="font-semibold">Publicidade na página inicial</h3><p className="mt-1 text-sm text-muted-foreground">Cadastre banners e controle manualmente a publicação, o pagamento e o vencimento. Os banners aparecem em ordem aleatória.</p></div>
         <Button onClick={startNew} className="w-full shrink-0 sm:w-auto"><Plus className="mr-2 h-4 w-4" /> Adicionar banner</Button>
       </div>
 
@@ -211,7 +208,6 @@ export function AdminBanners() {
             <label><span className={label}>Categoria *</span><select className={field} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="hospedagem">Hotéis e pousadas</option><option value="imoveis">Imóveis à venda</option><option value="temporada">Casas de temporada</option><option value="outros">Outras oportunidades</option></select></label>
             <label><span className={label}>Link de destino *</span><input className={field} required value={form.target_url} onChange={(e) => setForm({ ...form, target_url: e.target.value })} placeholder="https://... ou /caminho-interno" /><span className="mt-1 block text-xs text-muted-foreground">Pode ser uma página do site, imóvel, estabelecimento ou WhatsApp.</span></label>
             <label><span className={label}>WhatsApp do anunciante</span><input className={field} type="tel" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} placeholder="(82) 99999-9999" /><span className="mt-1 block text-xs text-muted-foreground">Usado para cobrança e confirmação manual.</span></label>
-            <label><span className={label}>Posição no carrossel *</span><input className={field} type="number" min="1" max="99" required value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></label>
             <label><span className={label}>Valor combinado (R$)</span><input className={field} type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Ex.: 150,00" /></label>
             <label><span className={label}>Início da veiculação *</span><input className={field} type="date" required value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
             <label><span className={label}>Vencimento *</span><input className={field} type="date" min={form.starts_at} required value={form.expires_at} onChange={(e) => setForm({ ...form, expires_at: e.target.value })} /></label>
@@ -229,7 +225,7 @@ export function AdminBanners() {
             <Button type="button" variant="outline" onClick={reset}>Cancelar</Button>
             <Button type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar banner"}</Button>
           </div>
-          {!editing && <p className="text-xs text-muted-foreground">O novo banner ficará aguardando pagamento e não aparecerá no site até você confirmar o recebimento.</p>}
+          {!editing && <p className="text-xs text-muted-foreground">O novo banner começa desativado. Você pode ativá-lo mesmo sem pagamento, se for uma cortesia.</p>}
         </form>
       )}
 
@@ -241,7 +237,7 @@ export function AdminBanners() {
                 <img src={banner.image_url} alt={banner.title} className="h-32 w-full object-cover sm:h-full sm:min-h-40" loading="lazy" />
                 <div className="min-w-0 space-y-3 p-3 sm:p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">#{banner.position} · {banner.category}</span>{banner.is_demo && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">Exemplo</span>}</div><h4 className="mt-1 break-words font-semibold">{banner.title}</h4>{banner.description && <p className="mt-1 text-sm text-muted-foreground">{banner.description}</p>}</div>
+                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{banner.category}</span>{banner.is_demo && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">Exemplo</span>}</div><h4 className="mt-1 break-words font-semibold">{banner.title}</h4>{banner.description && <p className="mt-1 text-sm text-muted-foreground">{banner.description}</p>}</div>
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${banner.status === "active" && banner.starts_at <= today() && banner.expires_at >= today() ? "bg-emerald-100 text-emerald-800" : banner.status === "paused" ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground"}`}>{statusText(banner)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
@@ -252,9 +248,10 @@ export function AdminBanners() {
                   </div>
                   <div className="flex flex-wrap gap-2 border-t pt-3">
                     <Button size="sm" variant="outline" onClick={() => startEdit(banner)}><Pencil className="mr-1 h-3.5 w-3.5" /> Editar</Button>
-                    {banner.status === "active" && banner.expires_at >= today() ? <Button size="sm" variant="outline" onClick={() => updateStatus(banner, "paused")}><Pause className="mr-1 h-3.5 w-3.5" /> Pausar</Button> : banner.status === "paused" && banner.paid_at && banner.expires_at >= today() ? <Button size="sm" variant="outline" onClick={() => updateStatus(banner, "active")}><Play className="mr-1 h-3.5 w-3.5" /> Reativar</Button> : <Button size="sm" variant="accent" onClick={() => confirmPayment(banner)}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> {banner.paid_at ? "Confirmar renovação" : "Confirmar pagamento"}</Button>}
+                    {banner.status === "active" && banner.expires_at >= today() ? <Button size="sm" variant="outline" onClick={() => updateStatus(banner, "paused")}><Pause className="mr-1 h-3.5 w-3.5" /> Desativar</Button> : banner.expires_at >= today() ? <Button size="sm" variant="accent" onClick={() => updateStatus(banner, "active")}><Play className="mr-1 h-3.5 w-3.5" /> Ativar</Button> : <Button size="sm" variant="outline" disabled>Vencido</Button>}
+                    <Button size="sm" variant="outline" onClick={() => confirmPayment(banner)}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Confirmar pagamento</Button>
                     {banner.whatsapp && <Button size="sm" variant="outline" onClick={() => openWhatsApp(banner)}><MessageSquare className="mr-1 h-3.5 w-3.5" /> Cobrar pelo WhatsApp</Button>}
-                    {banner.paid_at && banner.whatsapp && <Button size="sm" variant="outline" onClick={() => openWhatsApp(banner, true)}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Enviar confirmação</Button>}
+                    {banner.status === "active" && banner.whatsapp && <Button size="sm" variant="outline" onClick={() => openWhatsApp(banner, true)}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Avisar anunciante</Button>}
                     <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => remove(banner)}><Trash2 className="mr-1 h-3.5 w-3.5" /> Excluir</Button>
                   </div>
                 </div>
@@ -263,7 +260,7 @@ export function AdminBanners() {
           ))}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Apenas banners com pagamento confirmado, status publicado e dentro do período contratado aparecem no carrossel da página inicial. O vencimento é conferido na exibição e também por rotina diária do banco.</p>
+      <p className="text-xs text-muted-foreground">Banners ativados e dentro do período de veiculação aparecem na página inicial, mesmo quando são cortesia. O registro de pagamento é independente da ativação. O vencimento é conferido na exibição e também por rotina diária do banco.</p>
     </div>
   );
 }
