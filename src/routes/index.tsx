@@ -85,9 +85,8 @@ function CommercialBannerCarousel() {
       const part = (type: string) => dateParts.find((item) => item.type === type)?.value ?? "";
       const localToday = part("year") + "-" + part("month") + "-" + part("day");
       const { data, error } = await supabase.from("commercial_banners")
-        .select("id,title,description,category,image_url,target_url,position,is_demo")
-        .eq("status", "active").lte("starts_at", localToday).gte("expires_at", localToday)
-        .order("position", { ascending: true });
+        .select("id,title,description,category,image_url,target_url,is_demo")
+        .eq("status", "active").lte("starts_at", localToday).gte("expires_at", localToday);
       if (error) throw error;
       return data ?? [];
     },
