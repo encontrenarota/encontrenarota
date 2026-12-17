@@ -30,20 +30,16 @@ function toBusiness(r: Row): Business {
   return { ...rest, hours: (rest.hours ?? {}) as Business["hours"], rating: avg, reviewCount: count };
 }
 
-type Sb = ReturnType<typeof publicClient>;
 type P = { id: string; url: string; storage_path?: string | null; position: number; is_main: boolean };
 
-/** Replaces stored long-lived links with short-lived ones so unpublishing revokes access quickly. */
-async function freshPhotoUrls<T extends { photos: P[] }>(sb: Sb, items: T[]): Promise<T[]> {
-  const paths = items.flatMap((b) => b.photos.map((p) => p.storage_path).filter((x): x is string => !!x));
-  const map = new Map<string, string>();
-  if (paths.length) {
-    const { data } = await sb.storage.from("business-photos").createSignedUrls(paths, 60 * 60 * 6);
-    for (const d of data ?? []) if (d.path && d.signedUrl) map.set(d.path, d.signedUrl);
-  }
+/** Stable public URLs check publication on every request instead of issuing reusable storage tokens. */
+function publicPhotoUrls<T extends { photos: P[] }>(items: T[]): T[] {
   return items.map((b) => ({
     ...b,
-    photos: b.photos.map(({ storage_path, ...p }) => ({ ...p, url: storage_path ? (map.get(storage_path) ?? "") : p.url })).filter((p) => p.url),
+    photos: b.photos.map(({ storage_path, ...p }) => ({
+      ...p,
+      url: storage_path ? `/api/public/photos/${p.id}` : p.url,
+    })).filter((p) => p.url),
   }));
 }
 
@@ -55,7 +51,7 @@ export const listBusinesses = createServerFn({ method: "GET" }).handler(async ()
     .eq("status", "publicado")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return freshPhotoUrls(sb, (data as unknown as Row[]).map(toBusiness));
+  return publicPhotoUrls((data as unknown as Row[]).map(toBusiness));
 });
 
 export const getBusinessBySlug = createServerFn({ method: "GET" })
@@ -65,7 +61,7 @@ export const getBusinessBySlug = createServerFn({ method: "GET" })
     const { data: row, error } = await sb.from("businesses").select(SELECT).eq("slug", data.slug).eq("status", "publicado").maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) return null;
-    const [b] = await freshPhotoUrls(sb, [toBusiness(row as unknown as Row)]);
+    const [b] = publicPhotoUrls([toBusiness(row as unknown as Row)]);
     const { data: reviews } = await sb
       .from("reviews")
       .select("id,author_name,rating,comment,created_at,user_id,reply:review_replies(body,updated_at)")
@@ -96,7 +92,7 @@ export const getSitePage = createServerFn({ method: "GET" })
   });
 
 export const getBranding = createServerFn({ method: "GET" }).handler(async () => {
-  const { data, error } = await publicClient().from("site_branding").select("slot,url");
+  const { data, error } = await publicClient().from("site_branding").select("slot,storage_path");
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []).map((row) => ({ ...row, url: `/api/public/branding/${row.slot}` }));
 });

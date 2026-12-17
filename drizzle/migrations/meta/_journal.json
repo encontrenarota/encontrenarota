@@ -50,6 +50,27 @@
       "when": 1794419902174,
       "tag": "0006_security_hardening_reviews_photos_interests",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797514103249,
+      "tag": "0007_security_access_media_and_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797514315991,
+      "tag": "0008_stable_public_media_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797514412610,
+      "tag": "0009_admin_manage_business_photo_files",
+      "breakpoints": true
     }
   ]
 }

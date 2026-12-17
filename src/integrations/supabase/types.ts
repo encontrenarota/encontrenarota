@@ -561,6 +561,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      get_business_event_report: {
+        Args: { _business_id: string; _days: number }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -573,7 +577,6 @@ export type Database = {
         Args: { _business_id: string }
         Returns: boolean
       }
-      is_published_photo_path: { Args: { _path: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"

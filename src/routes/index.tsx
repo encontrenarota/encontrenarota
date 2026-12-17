@@ -90,6 +90,7 @@ function CommercialBannerCarousel() {
         title: "Anuncie aqui",
         description: "Divulgue seu negócio para quem visita a Rota dos Milagres.",
         image: "",
+        mobileImage: null,
         alt: "Anuncie aqui",
         href: "/planos",
       });

@@ -26,6 +26,8 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as CategoriaCategoriaRouteImport } from './routes/categoria.$categoria'
 import { Route as NegocioSlugRouteImport } from './routes/negocio.$slug'
 import { Route as CategoriaCategoriaSubRouteImport } from './routes/categoria_.$categoria.$sub'
+import { Route as ApiPublicBrandingSlotRouteImport } from './routes/api/public/branding/$slot'
+import { Route as ApiPublicPhotosPhotoIdRouteImport } from './routes/api/public/photos/$photoId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -111,6 +113,16 @@ const CategoriaCategoriaSubRoute = CategoriaCategoriaSubRouteImport.update({
   path: '/categoria/$categoria/$sub',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBrandingSlotRoute = ApiPublicBrandingSlotRouteImport.update({
+  id: '/api/public/branding/$slot',
+  path: '/api/public/branding/$slot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPhotosPhotoIdRoute = ApiPublicPhotosPhotoIdRouteImport.update({
+  id: '/api/public/photos/$photoId',
+  path: '/api/public/photos/$photoId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -129,6 +141,8 @@ export interface FileRoutesByFullPath {
   '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
+  '/api/public/branding/$slot': typeof ApiPublicBrandingSlotRoute
+  '/api/public/photos/$photoId': typeof ApiPublicPhotosPhotoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -147,6 +161,8 @@ export interface FileRoutesByTo {
   '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria/$categoria/$sub': typeof CategoriaCategoriaSubRoute
+  '/api/public/branding/$slot': typeof ApiPublicBrandingSlotRoute
+  '/api/public/photos/$photoId': typeof ApiPublicPhotosPhotoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -167,6 +183,8 @@ export interface FileRoutesById {
   '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$slug': typeof NegocioSlugRoute
   '/categoria_/$categoria/$sub': typeof CategoriaCategoriaSubRoute
+  '/api/public/branding/$slot': typeof ApiPublicBrandingSlotRoute
+  '/api/public/photos/$photoId': typeof ApiPublicPhotosPhotoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -187,6 +205,8 @@ export interface FileRouteTypes {
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
+    | '/api/public/branding/$slot'
+    | '/api/public/photos/$photoId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -205,6 +225,8 @@ export interface FileRouteTypes {
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria/$categoria/$sub'
+    | '/api/public/branding/$slot'
+    | '/api/public/photos/$photoId'
   id:
     | '__root__'
     | '/'
@@ -224,6 +246,8 @@ export interface FileRouteTypes {
     | '/categoria/$categoria'
     | '/negocio/$slug'
     | '/categoria_/$categoria/$sub'
+    | '/api/public/branding/$slot'
+    | '/api/public/photos/$photoId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -241,6 +265,8 @@ export interface RootRouteChildren {
   CategoriaCategoriaRoute: typeof CategoriaCategoriaRoute
   NegocioSlugRoute: typeof NegocioSlugRoute
   CategoriaCategoriaSubRoute: typeof CategoriaCategoriaSubRoute
+  ApiPublicBrandingSlotRoute: typeof ApiPublicBrandingSlotRoute
+  ApiPublicPhotosPhotoIdRoute: typeof ApiPublicPhotosPhotoIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -364,6 +390,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriaCategoriaSubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/branding/$slot': {
+      id: '/api/public/branding/$slot'
+      path: '/api/public/branding/$slot'
+      fullPath: '/api/public/branding/$slot'
+      preLoaderRoute: typeof ApiPublicBrandingSlotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/photos/$photoId': {
+      id: '/api/public/photos/$photoId'
+      path: '/api/public/photos/$photoId'
+      fullPath: '/api/public/photos/$photoId'
+      preLoaderRoute: typeof ApiPublicPhotosPhotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -397,6 +437,8 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriaCategoriaRoute: CategoriaCategoriaRoute,
   NegocioSlugRoute: NegocioSlugRoute,
   CategoriaCategoriaSubRoute: CategoriaCategoriaSubRoute,
+  ApiPublicBrandingSlotRoute: ApiPublicBrandingSlotRoute,
+  ApiPublicPhotosPhotoIdRoute: ApiPublicPhotosPhotoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

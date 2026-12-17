@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { maskPhone, type Hours } from "@/lib/business";
 import { PLANS } from "@/lib/constants";
-import { uploadBusinessPhoto } from "@/lib/photos";
+import { signedBusinessPhotoUrls, uploadBusinessPhoto } from "@/lib/photos";
 import { PlansGrid, InterestDialog } from "@/routes/planos";
 
 const TABS = [
@@ -50,7 +50,7 @@ function Page() {
     queryFn: async () => {
       const { data, error } = await supabase.from("businesses").select("*, photos:business_photos(*)").eq("owner_id", user.id).order("created_at");
       if (error) throw error;
-      return data;
+      return signedBusinessPhotoUrls(data ?? []);
     },
   });
   if (isLoading) return <div className="mx-auto max-w-6xl px-4 py-10 text-muted-foreground">Carregando seu painel...</div>;
@@ -107,13 +107,17 @@ function Page() {
 
 export type B = { id: string; slug: string; name: string; plan: string; status: string; [k: string]: unknown; photos: { id: string; url: string; position: number; is_main: boolean; storage_path: string | null }[] };
 
-function useEvents(businessId: string, days: number) {
+type DailyEvent = { d: string; kind: string; n: number };
+type EventReport = { totals: Record<string, number>; daily: DailyEvent[] };
+const EMPTY_REPORT: EventReport = { totals: {}, daily: [] };
+
+function useEventReport(businessId: string, days: number) {
   return useQuery({
     queryKey: ["me", "events", businessId, days],
     queryFn: async () => {
-      const since = new Date(Date.now() - days * 864e5).toISOString();
-      const { data } = await supabase.from("business_events").select("kind,created_at").eq("business_id", businessId).gte("created_at", since).limit(10000);
-      return data ?? [];
+      const { data, error } = await supabase.rpc("get_business_event_report", { _business_id: businessId, _days: days });
+      if (error) throw error;
+      return (data ?? EMPTY_REPORT) as unknown as EventReport;
     },
   });
 }
@@ -127,18 +131,18 @@ function useMyReviews(businessId: string) {
   });
 }
 
-function count(ev: { kind: string }[], k: string) { return ev.filter((e) => e.kind === k).length; }
+function count(report: EventReport, kind: string) { return report.totals[kind] ?? 0; }
 
 function Overview({ b, go }: { b: B; go: (t: Tab) => void }) {
-  const { data: ev = [] } = useEvents(b.id, 30);
+  const { data: report = EMPTY_REPORT } = useEventReport(b.id, 30);
   const { data: rv = [] } = useMyReviews(b.id);
   const avg = rv.length ? (rv.reduce((s, r) => s + r.rating, 0) / rv.length).toFixed(1).replace(".", ",") : "—";
-  const chart = daily(ev, 30);
+  const chart = daily(report.daily, 30);
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">Últimos 30 dias · Plano {PLANS.find((p) => p.id === b.plan)?.name}</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {[["Visualizações", count(ev, "view")], ["Cliques WhatsApp", count(ev, "whatsapp")], ["Cliques telefone", count(ev, "phone")], ["Site/Instagram", count(ev, "website") + count(ev, "instagram")], ["Avaliações", rv.length], ["Nota média", avg]].map(([l, n]) => (
+        {[["Visualizações", count(report, "view")], ["Cliques WhatsApp", count(report, "whatsapp")], ["Cliques telefone", count(report, "phone")], ["Site/Instagram", count(report, "website") + count(report, "instagram")], ["Avaliações", rv.length], ["Nota média", avg]].map(([l, n]) => (
           <div key={l} className="rounded-2xl bg-card p-4 shadow-sm"><p className="font-display text-2xl font-bold text-primary">{n}</p><p className="text-sm text-muted-foreground">{l}</p></div>
         ))}
       </div>
@@ -155,16 +159,20 @@ function Overview({ b, go }: { b: B; go: (t: Tab) => void }) {
   );
 }
 
-function daily(ev: { kind: string; created_at: string }[], days: number) {
+function daily(events: DailyEvent[], days: number) {
   const out: { d: string; key: string; views: number; whatsapp: number; phone: number; website: number; instagram: number }[] = [];
   for (let i = days - 1; i >= 0; i--) {
     const dt = new Date(Date.now() - i * 864e5);
     out.push({ key: dt.toISOString().slice(0, 10), d: dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), views: 0, whatsapp: 0, phone: 0, website: 0, instagram: 0 });
   }
-  for (const e of ev) {
-    const row = out.find((o) => o.key === e.created_at.slice(0, 10));
+  for (const event of events) {
+    const row = out.find((o) => o.key === event.d);
     if (!row) continue;
-    if (e.kind === "view") row.views++; else (row as Record<string, number | string>)[e.kind] = (row[e.kind as "phone"] as number) + 1;
+    if (event.kind === "view") row.views += event.n;
+    else if (event.kind === "whatsapp") row.whatsapp += event.n;
+    else if (event.kind === "phone") row.phone += event.n;
+    else if (event.kind === "website") row.website += event.n;
+    else if (event.kind === "instagram") row.instagram += event.n;
   }
   return out;
 }
@@ -329,13 +337,13 @@ function ReviewItem({ r, businessId, onDone }: { r: { id: string; author_name: s
 
 function Reports({ b }: { b: B }) {
   const [days, setDays] = useState(30);
-  const { data: ev = [] } = useEvents(b.id, days);
-  const rows = useMemo(() => daily(ev, days), [ev, days]);
+  const { data: report = EMPTY_REPORT } = useEventReport(b.id, days);
+  const rows = useMemo(() => daily(report.daily, days), [report.daily, days]);
   const premium = b.plan === "premium";
   const csv = () => {
     const head = "data,visualizacoes,whatsapp,telefone,site,instagram\n";
     const body = premium ? rows.map((r) => [r.key, r.views, r.whatsapp, r.phone, r.website, r.instagram].join(",")).join("\n")
-      : `total,${count(ev, "view")},${count(ev, "whatsapp")},${count(ev, "phone")},${count(ev, "website")},${count(ev, "instagram")}`;
+      : `total,${count(report, "view")},${count(report, "whatsapp")},${count(report, "phone")},${count(report, "website")},${count(report, "instagram")}`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([head + body], { type: "text/csv" }));
     a.download = `relatorio-${b.slug}-${days}d.csv`; a.click();
@@ -348,7 +356,7 @@ function Reports({ b }: { b: B }) {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[["Visualizações", "view"], ["WhatsApp", "whatsapp"], ["Telefone", "phone"], ["Site", "website"], ["Instagram", "instagram"]].map(([l, k]) => (
-          <div key={k} className="rounded-2xl bg-card p-4 shadow-sm"><p className="font-display text-2xl font-bold text-primary">{count(ev, k)}</p><p className="text-sm text-muted-foreground">{l}</p></div>
+          <div key={k} className="rounded-2xl bg-card p-4 shadow-sm"><p className="font-display text-2xl font-bold text-primary">{count(report, k)}</p><p className="text-sm text-muted-foreground">{l}</p></div>
         ))}
       </div>
       <div className="relative rounded-2xl bg-card p-4 shadow-sm">

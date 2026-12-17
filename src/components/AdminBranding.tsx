@@ -20,17 +20,17 @@ export function AdminBranding() {
     const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const path = `${slot}/${crypto.randomUUID()}.${extension}`;
     const bucket = supabase.storage.from("site-branding");
+    const previousPath = data.find((item) => item.slot === slot)?.storage_path;
     let saved = false;
     try {
       const bitmap = await createImageBitmap(file);
       bitmap.close();
       const upload = await bucket.upload(path, file, { contentType: file.type });
       if (upload.error) throw upload.error;
-      const signed = await bucket.createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (signed.error || !signed.data) throw new Error("Falha ao gerar link.");
-      const result = await supabase.from("site_branding").upsert({ slot, url: signed.data.signedUrl, storage_path: path, updated_at: new Date().toISOString() });
+      const result = await supabase.from("site_branding").upsert({ slot, url: "", storage_path: path, updated_at: new Date().toISOString() });
       if (result.error) throw result.error;
       saved = true;
+      if (previousPath) await bucket.remove([previousPath]);
       await qc.invalidateQueries({ queryKey: ["branding"] });
       toast.success("Logomarca atualizada.");
     } catch {
@@ -44,9 +44,11 @@ export function AdminBranding() {
   const restore = async (slot: LogoSlot) => {
     if (!confirm("Restaurar a logomarca original?")) return;
     setBusy(slot);
+    const previousPath = data.find((item) => item.slot === slot)?.storage_path;
     try {
       const result = await supabase.from("site_branding").delete().eq("slot", slot);
       if (result.error) throw result.error;
+      if (previousPath) await supabase.storage.from("site-branding").remove([previousPath]);
       await qc.invalidateQueries({ queryKey: ["branding"] });
       toast.success("Logomarca original restaurada.");
     } catch {

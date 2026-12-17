@@ -17,15 +17,19 @@ import { AdminBanners } from "@/components/AdminBanners";
 import { AdminImport } from "@/components/AdminImport";
 import { AdminBusinessActions } from "@/components/AdminBusinessActions";
 import { Edit, Photos, type B } from "./painel";
+import { signedBusinessPhotoUrls } from "@/lib/photos";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administração - Encontre na Rota" }, { name: "description", content: "Administre os negócios e a identidade do Encontre na Rota." }, { property: "og:title", content: "Administração - Encontre na Rota" }, { property: "og:description", content: "Administração do guia Encontre na Rota." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 
+type AdminTab = "visao" | "negocios" | "denuncias" | "interessados" | "planos" | "cobrancas" | "usuarios" | "subcategorias" | "paginas" | "logomarcas" | "banners" | "importar" | "senha";
+type AdminGroup = { title: string; items: { id: AdminTab; label: string; icon: typeof BarChart3; count: number | undefined }[] };
+
 function Page() {
   const { isAdmin, loading } = useAuth();
-  const [tab, setTab] = useState<"visao" | "negocios" | "denuncias" | "interessados" | "planos" | "cobrancas" | "usuarios" | "subcategorias" | "paginas" | "logomarcas" | "banners" | "importar" | "senha">("visao");
+  const [tab, setTab] = useState<AdminTab>("visao");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: stats } = useQuery({
     queryKey: ["me", "admin", "overview"],
@@ -42,12 +46,12 @@ function Page() {
   });
   if (loading) return <p className="p-10 text-muted-foreground">Carregando...</p>;
   if (!isAdmin) return <div className="mx-auto max-w-md px-4 py-16 text-center"><h1 className="text-2xl font-bold">Acesso restrito</h1><p className="mt-2 text-muted-foreground">Esta área é só para administradores.</p></div>;
-  const groups = [
+  const groups: AdminGroup[] = [
     { title: "Operação", items: [{ id: "visao", label: "Visão geral", icon: BarChart3, count: undefined }, { id: "negocios", label: "Negócios", icon: Building2, count: stats?.pending }, { id: "denuncias", label: "Denúncias", icon: AlertCircle, count: stats?.reports }, { id: "usuarios", label: "Usuários", icon: Users, count: undefined }] },
     { title: "Comercial", items: [{ id: "planos", label: "Planos e comercial", icon: TrendingUp, count: undefined }, { id: "cobrancas", label: "Cobranças", icon: Receipt, count: undefined }, { id: "interessados", label: "Interessados", icon: Users, count: undefined }] },
     { title: "Conteúdo do site", items: [{ id: "subcategorias", label: "Subcategorias", icon: Layers3, count: undefined }, { id: "paginas", label: "Termos e privacidade", icon: FileText, count: undefined }, { id: "logomarcas", label: "Logomarcas", icon: Image, count: undefined }, { id: "banners", label: "Banners comerciais", icon: Megaphone, count: undefined }] },
     { title: "Ferramentas", items: [{ id: "importar", label: "Importar CSV", icon: PackagePlus, count: undefined }, { id: "senha", label: "Segurança", icon: KeyRound, count: undefined }] },
-  ] as const;
+  ];
   const activeLabel = groups.flatMap((g) => g.items).find((item) => item.id === tab)?.label ?? "Painel";
   const selectTab = (id: typeof tab) => { setTab(id); setMobileMenuOpen(false); };
   return (
@@ -245,7 +249,12 @@ function AdminEditor({ id }: { id: string }) {
   const [tab, setTab] = useState<"dados" | "fotos">("dados");
   const { data, isLoading } = useQuery({
     queryKey: ["me", "admin", "edit", id],
-    queryFn: async () => (await supabase.from("businesses").select("*, photos:business_photos(*)").eq("id", id).single()).data as unknown as B | null,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("businesses").select("*, photos:business_photos(*)").eq("id", id).single();
+      if (error) throw error;
+      const [business] = await signedBusinessPhotoUrls([data]);
+      return business as unknown as B;
+    },
   });
   if (isLoading || !data || !user) return <p className="mt-3 text-sm text-muted-foreground">Carregando...</p>;
   return (
