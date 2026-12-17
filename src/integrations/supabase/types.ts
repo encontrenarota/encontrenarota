@@ -14,72 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      commercial_banners: {
-        Row: {
-          amount: number | null
-          category: string
-          created_at: string
-          description: string | null
-          expires_at: string
-          id: string
-          image_url: string
-          mobile_image_url: string | null
-          mobile_storage_path: string | null
-          is_demo: boolean
-          paid_at: string | null
-          position: number
-          starts_at: string
-          status: string
-          storage_path: string | null
-          target_url: string
-          title: string
-          updated_at: string
-          whatsapp: string | null
-        }
-        Insert: {
-          amount?: number | null
-          category?: string
-          created_at?: string
-          description?: string | null
-          expires_at: string
-          id?: string
-          image_url: string
-          mobile_image_url?: string | null
-          mobile_storage_path?: string | null
-          is_demo?: boolean
-          paid_at?: string | null
-          position?: number
-          starts_at?: string
-          status?: string
-          storage_path?: string | null
-          target_url: string
-          title: string
-          updated_at?: string
-          whatsapp?: string | null
-        }
-        Update: {
-          amount?: number | null
-          category?: string
-          created_at?: string
-          description?: string | null
-          expires_at?: string
-          id?: string
-          image_url?: string
-          mobile_image_url?: string | null
-          mobile_storage_path?: string | null
-          is_demo?: boolean
-          paid_at?: string | null
-          position?: number
-          starts_at?: string
-          status?: string
-          storage_path?: string | null
-          target_url?: string
-          title?: string
-          updated_at?: string
-          whatsapp?: string | null
-        }
-        Relationships: []
-      }
       business_events: {
         Row: {
           business_id: string
@@ -142,6 +76,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "business_photos_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_plan_subscriptions: {
+        Row: {
+          amount: number | null
+          business_id: string
+          charge_sent_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          paid_at: string
+          plan: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          business_id: string
+          charge_sent_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          paid_at?: string
+          plan: string
+          whatsapp?: string | null
+        }
+        Update: {
+          amount?: number | null
+          business_id?: string
+          charge_sent_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          paid_at?: string
+          plan?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_plan_subscriptions_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
@@ -239,6 +218,73 @@ export type Database = {
           updated_at?: string
           verified?: boolean
           website?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      commercial_banners: {
+        Row: {
+          amount: number | null
+          category: string
+          created_at: string
+          description: string | null
+          expires_at: string
+          id: string
+          image_url: string
+          is_demo: boolean
+          mobile_image_url: string | null
+          mobile_storage_path: string | null
+          paid_at: string | null
+          position: number
+          starts_at: string
+          status: string
+          storage_path: string | null
+          target_url: string
+          title: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          category?: string
+          created_at?: string
+          description?: string | null
+          expires_at: string
+          id?: string
+          image_url: string
+          is_demo?: boolean
+          mobile_image_url?: string | null
+          mobile_storage_path?: string | null
+          paid_at?: string | null
+          position?: number
+          starts_at?: string
+          status?: string
+          storage_path?: string | null
+          target_url: string
+          title: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          amount?: number | null
+          category?: string
+          created_at?: string
+          description?: string | null
+          expires_at?: string
+          id?: string
+          image_url?: string
+          is_demo?: boolean
+          mobile_image_url?: string | null
+          mobile_storage_path?: string | null
+          paid_at?: string | null
+          position?: number
+          starts_at?: string
+          status?: string
+          storage_path?: string | null
+          target_url?: string
+          title?: string
+          updated_at?: string
           whatsapp?: string | null
         }
         Relationships: []
@@ -506,6 +552,14 @@ export type Database = {
       admin_transfer_business: {
         Args: { _business_id: string; _email: string }
         Returns: string
+      }
+      expire_business_plan_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      expire_commercial_banners: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       has_role: {
         Args: {
