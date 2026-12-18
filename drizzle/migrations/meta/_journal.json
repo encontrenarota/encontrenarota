@@ -71,6 +71,13 @@
       "when": 1797514412610,
       "tag": "0009_admin_manage_business_photo_files",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797592581601,
+      "tag": "0010_owner_only_admin_registered",
+      "breakpoints": true
     }
   ]
 }
