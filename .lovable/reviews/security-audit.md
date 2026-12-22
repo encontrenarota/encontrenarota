@@ -1,0 +1,47 @@
+# Security audit — Encontre na Rota
+
+## Applied and verified
+
+The active Drizzle journal now includes three additive security migrations, verified against live database state:
+
+- `0010_owner_only_admin_registered.sql`: registers the owner-only protection already present outside Drizzle, strengthens admin recognition to require the authenticated owner account with confirmed email, recreates the role-assignment guard, validates photo storage paths, removes public banner bucket listing, and revokes unnecessary internal-function execution.
+- `0011_photo_storage_business_ownership.sql`: associates private photo file access with the current business owner instead of the original uploader.
+- `0012_qualify_photo_storage_object_name.sql`: explicitly qualifies the storage object's path in those policies; this supersedes the ambiguous name reference in the preceding migration.
+
+No old journal entry was overwritten and no previously journaled migration was replayed. The database now records 13 applied migrations. Exactly one administrator exists, belonging to the confirmed proprietor account. All 13 public application tables have RLS enabled. Every public SECURITY DEFINER function has a fixed public search path. No anonymous policy calls the now-restricted admin/ownership helpers. Public published content remains readable.
+
+## Server and code changes
+
+- `src/routes/api/public/photos/$photoId.ts`: validates the business namespace before using the private-bucket download client, in addition to public-row RLS.
+- `src/lib/photo-access.ts`: shared path validator.
+- `src/test/photo-access.test.ts`: matching-business, mismatched-business, and path-traversal tests.
+- `scripts/security-check.py`: repeatable live checks with explicit temporary records and ordinary/admin sessions.
+- `AGENTS.md`: records database-enforced owner-only administration.
+- Generated database types, migration snapshots and journal are updated by the migration tool.
+
+## Checks completed
+
+- 27 unit/regression tests passed.
+- Live ordinary account: admin UI, transfer RPC, plan expiry RPC, anonymous draft reads, plan escalation and wrong-business photo paths blocked.
+- Live owner account: its pending business remains editable; photo upload, signing and deletion succeed.
+- Live administrator: owner role recognized, administrative reads allowed, temporary businesses removed by exact returned IDs.
+- Public photo route: published image returns 200 with no-store; malformed ID returns 404.
+- Build log: build OK after changes.
+- Basic security scan: no issues found at the time it ran. The subsequent deep scan remains independent and pending.
+- Credential pattern scan: 384 historical text blobs checked; no private key, service-role JWT, opaque secret-key or AWS key patterns found. This is a pattern check, not proof that arbitrary strings cannot be credentials.
+
+## Unfinished — do not report the entire audit complete
+
+### Historical files outside the active journal
+
+`0007_manual_plan_payments_and_expiry.sql`, `0008_commercial_banners.sql`, `0009_commercial_banner_mobile_image.sql`, `0010_plan_charge_tracking.sql`, and the original `0011_owner_only_admin.sql` remain historical, unlisted files. Their application objects were already present before this work. The current stronger owner-only protection is now independently registered and verified in `0010_owner_only_admin_registered.sql`; the original 0011 file itself was NOT retroactively added to the journal.
+
+The migration-history inspection refuses automatic reconciliation because there is no unique historical tree matching the applied database rows. No safe repair plan was supplied. Do not edit the managed journal/snapshots, manufacture applied-history rows, delete these files, or replay the old commercial SQL: it includes seed data and outdated permissions. A supported migration-history repair with verified historical evidence is still required to reconcile these legacy files. The active journal and its 13 applied records remain consistent.
+
+### Environment file ignore rules
+
+The tracked `.env` contains public deployment configuration; no private credentials were found there. It was preserved to avoid breaking builds. Adding `.env`/`.env.*` to `.gitignore` was refused because that file is platform-managed. Neither `.gitignore` nor tracking of `.env` was changed. The user must make the ignore change through their repository tooling; confirm the platform's generated deployment configuration remains available before untracking `.env`. New private credentials belong in Project Settings → Secrets, never in VITE-prefixed variables.
+
+### Deep scan
+
+Started from the saved project snapshot during this turn; its asynchronous report has not arrived. Later changes in this turn may not be covered by that snapshot. No deep-scan findings were cleared without verification.
