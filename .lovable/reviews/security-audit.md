@@ -50,3 +50,15 @@ The deep scan completed with two warnings. Its source snapshot is marked out of 
 - `lov_finding_8f16911208d69d1a`: `get_business_event_report` checks ownership and the stored premium plan but not the latest subscription expiry. The expiry routine unpublishes a business without clearing its plan. Enforcing expiry on daily reports changes commercial entitlement behavior, explicitly outside the approved security-only scope; this remains open pending the owner's rule.
 
 No critical findings were reported in this deep scan. Neither warning was fixed or ignored in response to the completion notification. The basic database scan and app-MCP checks report no findings; the historical dependency scan is not current and is not a new dependency security assurance.
+
+## Selected warning fixes — December 23
+
+The owner explicitly requested fixing only the two warnings above. `0013_private_photo_access_and_report_expiry.sql` is registered, applied and verified in the live database. Earlier historical-file and environment-ignore blockers remain untouched.
+
+- Private panel photos now fetch image bytes with a verified session through `/api/photos/:photoId`. Every GET and DELETE checks current ownership or a verified administrator role. No signed storage link is returned. Storage SELECT/DELETE policies for ordinary owners were removed to stop direct link signing; uploads remain allowed and authenticated deletion preserves file cleanup. Admin storage privileges and public publication-checking URLs are unchanged.
+- All 20 stored photo files were copied to new paths, their image bytes compared for equality, and originals removed. Old source objects remaining: zero. Nineteen recorded old signed links were tested against the origin with a cache nonce and denied. Cached copies previously delivered may remain outside application control; downloaded images cannot be recalled. New private reads use no-store and require a current session rather than a transferable storage link.
+- Daily reports now require a non-expired latest subscription for non-admin premium owners. Latest ordering is deterministic by creation timestamp and ID. No subscription row preserves manually granted plans; expires-today is valid. Totals and admin access remain unchanged. No real business plan or subscription was changed.
+- `src/test/private-photos.test.ts` tests invalid/missing sessions, byte delivery, same-session denial immediately after transfer, old-owner deletion denial, current-owner deletion and admin access.
+- `scripts/selected-security-check.py` exercises the running panel, upload and signing denial, same-session read/delete rejection after transfer, expired/renewed/expires-today/latest-record report rules, manual plans and admin access. All temporary records and files were removed by exact returned identifiers.
+- 34 unit tests passed; build log reports build OK.
+- The real administrator panel photo was visually checked after rotation; both private administrator and public published photo requests succeeded. Both selected findings were marked fixed through the security finding manager; no other finding was fixed or ignored.

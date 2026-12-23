@@ -15,6 +15,6 @@
 - Public reads go through createServerFn with a publishable client (src/lib/public.functions.ts) so pages SSR with SEO tags.
 - Business field protection (plan, verified, status reset on edits) is enforced by DB trigger, not UI — owners write directly via RLS.
 - Admin removal actions use existing business RLS and cascades; unpublishing returns to pending review so the existing approval flow can restore visibility without new statuses.
-- Photos bucket is private; public images use stable `/api/public/photos/:photoId` URLs that check publication on every request, while owner/admin panels issue five-minute signed URLs and never trust stored links.
+- Photos bucket is private; public images use `/api/public/photos/:photoId` with publication checks, while owner/admin panels fetch bytes through `/api/photos/:photoId` with verified current ownership on each request. Owners cannot mint storage bearer links; private deletion uses the same authenticated handler to preserve file cleanup.
 - Admin roles are provisioned explicitly in `user_roles`; signup never grants them. Database authorization recognizes only the authenticated, email-confirmed owner account, not a frontend email check.
 - Site branding uses independent header/footer settings with admin-only writes and private originals; stable `/api/public/branding/:slot` URLs resolve the current row on every request, with bundled-logo fallbacks and removal of replaced files.

@@ -22,7 +22,7 @@ export async function compressImage(file: File): Promise<Blob> {
   return blob;
 }
 
-/** Uploads to the private bucket. Public and owner views issue their own short-lived URLs. */
+/** Uploads to the private bucket; views verify access instead of issuing signed URLs. */
 export async function uploadBusinessPhoto(userId: string, businessId: string, file: File) {
   const blob = await compressImage(file);
   const path = `${userId}/${businessId}/${crypto.randomUUID()}.webp`;
@@ -31,21 +31,47 @@ export async function uploadBusinessPhoto(userId: string, businessId: string, fi
   return { path, url: "" };
 }
 
-type PhotoWithPath = { url: string; storage_path: string | null };
+type PhotoWithPath = { id: string; url: string; storage_path: string | null };
 
-/** Refreshes photos visible to an owner/admin; stored URLs are never trusted. */
-export async function signedBusinessPhotoUrls<T extends { photos: PhotoWithPath[] }>(items: T[]): Promise<T[]> {
-  const paths = items.flatMap((item) => item.photos.map((p) => p.storage_path).filter((path): path is string => !!path));
-  if (!paths.length) return items;
-  const { data, error } = await supabase.storage.from("business-photos").createSignedUrls(paths, 60 * 5);
-  if (error) throw new Error("Falha ao carregar as fotos.");
+async function privatePhotoRequest(photoId: string, method: "GET" | "DELETE") {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("Entre novamente para acessar as fotos.");
+  const response = await fetch(`/api/photos/${encodeURIComponent(photoId)}`, {
+    method, cache: "no-store", headers: { Authorization: `Bearer ${data.session.access_token}` },
+  });
+  if (!response.ok) throw new Error("Não foi possível acessar a foto.");
+  return response;
+}
+
+export async function removeBusinessPhoto(photoId: string) {
+  await privatePhotoRequest(photoId, "DELETE");
+}
+
+/** Images are fetched with the current session; returned image bytes contain no access token. */
+export async function privateBusinessPhotoUrls<T extends { photos: PhotoWithPath[] }>(items: T[]): Promise<T[]> {
   const urls = new Map<string, string>();
-  for (const item of data ?? []) if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+  const stored = [...new Map(items.flatMap((item) => item.photos)
+    .filter((photo) => photo.storage_path).map((photo) => [photo.id, photo])).values()];
+  const load = async (photo: PhotoWithPath) => {
+    const response = await privatePhotoRequest(photo.id, "GET");
+    const blob = await response.blob();
+    const image = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Falha ao carregar a foto."));
+      reader.readAsDataURL(blob);
+    });
+    urls.set(photo.id, image);
+  };
+  // Bound parallelism per panel load; do not share pending requests across users.
+  for (let index = 0; index < stored.length; index += 3) {
+    await Promise.all(stored.slice(index, index + 3).map(load));
+  }
   return items.map((item) => ({
     ...item,
     photos: item.photos.map((photo) => ({
       ...photo,
-      url: photo.storage_path ? (urls.get(photo.storage_path) ?? "") : photo.url,
+      url: photo.storage_path ? (urls.get(photo.id) ?? "") : photo.url,
     })),
   }));
 }

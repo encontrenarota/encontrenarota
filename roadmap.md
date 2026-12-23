@@ -8,5 +8,6 @@
 - [ ] Reconcile five legacy unlisted migration files — blocked: history tool supplies no safe repair plan.
 - [ ] Add environment ignore rules — blocked: .gitignore is platform-managed; requires user repository change.
 - [x] Read the completed deep scan and verify its two warnings against current code/database definitions.
-- [ ] Decide whether existing private photo links require immediate revocation after transfer — awaits owner decision.
-- [ ] Decide whether expired subscriptions must block detailed reports — commercial rule outside the approved scope; awaits owner decision.
+- [x] Replace private signed photo links with current-session access; rotate all 20 stored files with identical bytes and remove originals.
+- [x] Enforce latest subscription expiry for detailed reports, preserving manual plan assignments and admin access.
+- [x] Test the two selected fixes and mark only those two security findings as fixed.

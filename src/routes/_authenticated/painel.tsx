@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { maskPhone, type Hours } from "@/lib/business";
 import { PLANS } from "@/lib/constants";
-import { signedBusinessPhotoUrls, uploadBusinessPhoto } from "@/lib/photos";
+import { privateBusinessPhotoUrls, removeBusinessPhoto, uploadBusinessPhoto } from "@/lib/photos";
 import { PlansGrid, InterestDialog } from "@/routes/planos";
 
 const TABS = [
@@ -50,7 +50,7 @@ function Page() {
     queryFn: async () => {
       const { data, error } = await supabase.from("businesses").select("*, photos:business_photos(*)").eq("owner_id", user.id).order("created_at");
       if (error) throw error;
-      return signedBusinessPhotoUrls(data ?? []);
+      return privateBusinessPhotoUrls(data ?? []);
     },
   });
   if (isLoading) return <div className="mx-auto max-w-6xl px-4 py-10 text-muted-foreground">Carregando seu painel...</div>;
@@ -238,8 +238,11 @@ export function Photos({ b, userId }: { b: B; userId: string }) {
   };
   const remove = async (p: B["photos"][number]) => {
     if (!confirm("Excluir esta foto?")) return;
-    await supabase.from("business_photos").delete().eq("id", p.id);
-    if (p.storage_path) await supabase.storage.from("business-photos").remove([p.storage_path]);
+    try {
+      await removeBusinessPhoto(p.id);
+    } catch {
+      return toast.error("Não foi possível excluir a foto.");
+    }
     refresh();
   };
 

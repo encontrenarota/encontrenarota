@@ -92,6 +92,13 @@
       "when": 1797959311910,
       "tag": "0012_qualify_photo_storage_object_name",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798051494764,
+      "tag": "0013_private_photo_access_and_report_expiry",
+      "breakpoints": true
     }
   ]
 }

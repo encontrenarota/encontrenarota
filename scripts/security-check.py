@@ -44,17 +44,20 @@ async def main():
                 assert business['plan']=='gratuito' and business['verified'] is False and business['status']=='em_analise'
                 status, result = await api('POST','/rest/v1/business_photos', {'business_id':business['id'],'storage_path':session['user_id']+'/00000000-0000-4000-8000-000000000000/file.webp','url':''})
                 assert status >= 400 and 'Arquivo de foto inválido' in result.get('message','')
-                status, rows = await api('POST','/rest/v1/business_photos', {'business_id':business['id'],'storage_path':session['user_id']+'/'+business['id']+'/file.webp','url':''})
-                assert status == 201
                 storage_path = session['user_id']+'/'+business['id']+'/check.png'
                 image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=')
                 response = await context.request.post(base+'/storage/v1/object/business-photos/'+storage_path, headers={**headers,'Content-Type':'image/png'}, data=image)
                 assert response.status == 200
                 status, result = await api('POST','/storage/v1/object/sign/business-photos/'+storage_path, {'expiresIn':60})
-                assert status == 200
-                status, result = await api('DELETE','/storage/v1/object/business-photos', {'prefixes':[storage_path]})
-                assert status == 200 and len(result)==1
-                print('OK: owner can upload, view and remove own business photo file')
+                assert status >= 400
+                status, rows = await api('POST','/rest/v1/business_photos', {'business_id':business['id'],'storage_path':storage_path,'url':''})
+                assert status == 201
+                photo_id = rows[0]['id']
+                response = await context.request.get('http://localhost:8080/api/photos/'+photo_id, headers={'Authorization':headers['Authorization']})
+                assert response.status == 200 and await response.body() == image
+                response = await context.request.delete('http://localhost:8080/api/photos/'+photo_id, headers={'Authorization':headers['Authorization']})
+                assert response.status == 204
+                print('OK: owner uploads, views and removes own photo through current-session checks; signing denied')
                 status, rows = await api('PATCH','/rest/v1/businesses?id=eq.'+business['id'], {'description':'Temporary security test'})
                 assert status == 200 and len(rows)==1
                 status, rows = await api('GET','/rest/v1/businesses?id=eq.'+business['id']+'&select=id', authenticated=False)

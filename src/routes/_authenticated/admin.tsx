@@ -17,7 +17,7 @@ import { AdminBanners } from "@/components/AdminBanners";
 import { AdminImport } from "@/components/AdminImport";
 import { AdminBusinessActions } from "@/components/AdminBusinessActions";
 import { Edit, Photos, type B } from "./painel";
-import { signedBusinessPhotoUrls } from "@/lib/photos";
+import { privateBusinessPhotoUrls } from "@/lib/photos";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Administração - Encontre na Rota" }, { name: "description", content: "Administre os negócios e a identidade do Encontre na Rota." }, { property: "og:title", content: "Administração - Encontre na Rota" }, { property: "og:description", content: "Administração do guia Encontre na Rota." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { name: "robots", content: "noindex" }] }),
@@ -252,7 +252,7 @@ function AdminEditor({ id }: { id: string }) {
     queryFn: async () => {
       const { data, error } = await supabase.from("businesses").select("*, photos:business_photos(*)").eq("id", id).single();
       if (error) throw error;
-      const [business] = await signedBusinessPhotoUrls([data]);
+      const [business] = await privateBusinessPhotoUrls([data]);
       return business as unknown as B;
     },
   });
