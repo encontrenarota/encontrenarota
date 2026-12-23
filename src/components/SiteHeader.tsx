@@ -8,6 +8,7 @@ import { Button } from "./ui/button";
 import { useT, type TKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { InstallAppButton } from "./InstallAppButton";
 import logoLight from "@/assets/logo-encontre-na-rota.png.asset.json";
 import logoDark from "@/assets/logo-encontre-na-rota-dark.png.asset.json";
 
@@ -103,6 +104,7 @@ export function SiteHeader() {
               <li><Link to="/admin" onClick={() => setOpen(false)} className="flex h-12 items-center rounded-lg px-3 font-medium hover:bg-primary-dark">{t("admin")}</Link></li>
             )}
           </ul>
+          <div className="mb-3"><InstallAppButton /></div>
           <div className="flex items-center justify-between gap-3">
             {LangToggle}
             {user ? (
