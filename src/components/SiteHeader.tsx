@@ -8,6 +8,7 @@ import { Button } from "./ui/button";
 import { useT, type TKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { InstallAppButton } from "./InstallAppButton";
 import logoLight from "@/assets/logo-encontre-na-rota.png.asset.json";
 import logoDark from "@/assets/logo-encontre-na-rota-dark.png.asset.json";
 
@@ -88,8 +89,7 @@ export function SiteHeader() {
           </Button>
         </div>
       </div>
-      {open && (
-        <nav className="border-t border-primary-dark bg-primary px-4 pb-4 lg:hidden" aria-label="Menu móvel">
+      <nav hidden={!open} className="border-t border-primary-dark bg-primary px-4 pb-4 lg:hidden" aria-label="Menu móvel">
           <ul className="flex flex-col py-2">
             {LINKS.map((l) => (
               <li key={l.to}>
@@ -103,6 +103,7 @@ export function SiteHeader() {
               <li><Link to="/admin" onClick={() => setOpen(false)} className="flex h-12 items-center rounded-lg px-3 font-medium hover:bg-primary-dark">{t("admin")}</Link></li>
             )}
           </ul>
+          <div className="mb-3"><InstallAppButton /></div>
           <div className="flex items-center justify-between gap-3">
             {LangToggle}
             {user ? (
@@ -112,7 +113,6 @@ export function SiteHeader() {
             )}
           </div>
         </nav>
-      )}
     </header>
   );
 }

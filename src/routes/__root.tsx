@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  useLocation,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -13,6 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
+import { MobileBottomNav, shouldShowMobileNav } from "@/components/MobileBottomNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Toaster } from "@/components/ui/sonner";
 import { LangProvider } from "@/lib/i18n";
@@ -55,7 +57,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Encontre na Rota" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "Encontre na Rota — Guia da Rota Ecológica dos Milagres" },
       { name: "description", content: "Pousadas, restaurantes, passeios e serviços em São Miguel dos Milagres, Passo de Camaragibe e Porto de Pedras." },
       { property: "og:site_name", content: "Encontre na Rota" },
@@ -65,6 +70,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -94,6 +101,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const reserveMobileNavSpace = shouldShowMobileNav(pathname);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
@@ -108,13 +117,16 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LangProvider>
         <AuthProvider>
-          <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-card focus:p-2">Pular para o conteúdo</a>
-          <SiteHeader />
-          <main id="conteudo" className="min-h-[70vh]">
-            <Outlet />
-          </main>
-          <SiteFooter />
-          <Toaster richColors position="top-center" />
+          <div className={"min-h-screen " + (reserveMobileNavSpace ? "pb-[calc(4rem+env(safe-area-inset-bottom))] " : "") + "lg:pb-0"}>
+            <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-card focus:p-2">Pular para o conteúdo</a>
+            <SiteHeader />
+            <main id="conteudo" className="min-h-[70vh]">
+              <Outlet />
+            </main>
+            <SiteFooter />
+            <Toaster richColors position="top-center" />
+            <MobileBottomNav />
+          </div>
         </AuthProvider>
       </LangProvider>
     </QueryClientProvider>
