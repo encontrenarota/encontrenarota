@@ -89,8 +89,7 @@ export function SiteHeader() {
           </Button>
         </div>
       </div>
-      {open && (
-        <nav className="border-t border-primary-dark bg-primary px-4 pb-4 lg:hidden" aria-label="Menu móvel">
+      <nav hidden={!open} className="border-t border-primary-dark bg-primary px-4 pb-4 lg:hidden" aria-label="Menu móvel">
           <ul className="flex flex-col py-2">
             {LINKS.map((l) => (
               <li key={l.to}>
@@ -114,7 +113,6 @@ export function SiteHeader() {
             )}
           </div>
         </nav>
-      )}
     </header>
   );
 }
