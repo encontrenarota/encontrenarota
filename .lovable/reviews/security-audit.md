@@ -27,7 +27,7 @@ No old journal entry was overwritten and no previously journaled migration was r
 - Live administrator: owner role recognized, administrative reads allowed, temporary businesses removed by exact returned IDs.
 - Public photo route: published image returns 200 with no-store; malformed ID returns 404.
 - Build log: build OK after changes.
-- Basic security scan: no issues found at the time it ran. The subsequent deep scan remains independent and pending.
+- Basic security scan: no issues found at the time it ran. The subsequent deep scan completed with two warnings, detailed below.
 - Credential pattern scan: 384 historical text blobs checked; no private key, service-role JWT, opaque secret-key or AWS key patterns found. This is a pattern check, not proof that arbitrary strings cannot be credentials.
 
 ## Unfinished — do not report the entire audit complete
@@ -44,4 +44,9 @@ The tracked `.env` contains public deployment configuration; no private credenti
 
 ### Deep scan
 
-Started from the saved project snapshot during this turn; its asynchronous report has not arrived. Later changes in this turn may not be covered by that snapshot. No deep-scan findings were cleared without verification.
+The deep scan completed with two warnings. Its source snapshot is marked out of date relative to the changes saved during the security implementation, so it is not a full verification of the final code. Both cited behaviors were checked against the current source or live function definitions:
+
+- `lov_finding_260f060d48345b72`: five-minute signed private photo links remain usable until their expiry, including briefly after a business transfer. Current-owner storage access prevents minting new links after transfer, but does not invalidate links already issued. Immediate revocation would require changing private photo delivery; this remains open pending the owner's decision. Public photo routes separately recheck publication on every request.
+- `lov_finding_8f16911208d69d1a`: `get_business_event_report` checks ownership and the stored premium plan but not the latest subscription expiry. The expiry routine unpublishes a business without clearing its plan. Enforcing expiry on daily reports changes commercial entitlement behavior, explicitly outside the approved security-only scope; this remains open pending the owner's rule.
+
+No critical findings were reported in this deep scan. Neither warning was fixed or ignored in response to the completion notification. The basic database scan and app-MCP checks report no findings; the historical dependency scan is not current and is not a new dependency security assurance.
