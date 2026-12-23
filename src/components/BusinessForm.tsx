@@ -107,8 +107,6 @@ export function BusinessForm({ initial, onSubmit, saving }: { initial: BusinessF
         <div><Label htmlFor="b-ig">Instagram</Label><Input id="b-ig" className="h-11" value={v.instagram} onChange={(e) => set({ instagram: e.target.value })} placeholder="@seunegocio" /></div>
         <div className="sm:col-span-2"><Label htmlFor="b-addr">Endereço</Label><Input id="b-addr" className="h-11" value={v.address} onChange={(e) => set({ address: e.target.value })} /></div>
         <div className="sm:col-span-2"><Label htmlFor="b-maps">Link do Google Maps</Label><Input id="b-maps" className="h-11" value={v.maps_url} onChange={(e) => set({ maps_url: e.target.value })} /></div>
-        <div><Label htmlFor="b-lat">Latitude</Label><Input id="b-lat" inputMode="decimal" className="h-11" value={v.lat} onChange={(e) => set({ lat: e.target.value })} placeholder="-9.2655" /></div>
-        <div><Label htmlFor="b-lng">Longitude</Label><Input id="b-lng" inputMode="decimal" className="h-11" value={v.lng} onChange={(e) => set({ lng: e.target.value })} placeholder="-35.3720" /></div>
         <div className="sm:col-span-2"><Label htmlFor="b-greviews">Link das avaliações no Google</Label><Input id="b-greviews" className="h-11" value={v.google_reviews_url} onChange={(e) => set({ google_reviews_url: e.target.value })} /></div>
       </section>
 
