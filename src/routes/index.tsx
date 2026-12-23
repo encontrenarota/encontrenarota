@@ -195,7 +195,7 @@ function Home() {
         <h2 className="text-center text-2xl font-bold sm:text-3xl">Explore por categoria</h2>
         <ul className="scrollbar-none mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:mt-8 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0 lg:grid-cols-7">
           {CATEGORIES.map((c) => (
-            <li key={c.slug}>
+            <li key={c.slug} className="w-28 shrink-0 snap-start sm:w-auto sm:shrink">
               <Link to="/categoria/$categoria" params={{ categoria: c.slug }} className="flex h-full flex-col items-center gap-2 rounded-2xl bg-card p-3 text-center text-xs font-medium shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:text-sm">
                 <CategoryIcon slug={c.slug} />
                 {lang === "en" ? c.en : c.pt}
